@@ -10,9 +10,6 @@
 ## Hiệu suất sản phẩm (`/products`)
 Bảng SKU: GMV, SL, LN, biên, tăng trưởng vs kỳ trước, huỷ/hoàn, nhãn **ABC**, nhóm **BCG**, GMV theo sàn. Sort/filter.
 
-## Dự báo (`/forecast`)
-GMV tổng: AutoETS (mùa vụ tuần) + khoảng 80%, horizon 7/14/30/60. Nhu cầu SKU 7/30 ngày (Croston cho SKU bán thưa). Bất thường z-score 28 ngày. `display_start` chỉ đổi phần lịch sử hiển thị.
-
 ## Dòng tiền (`/cashflow`)
 Nhóm tiền: đã về ví / chờ đối soát / đang giao / mất do hoàn / GMV huỷ. Dự kiến tiền về theo ngày (độ trễ đối soát trung vị từng sàn). Đơn quá hạn chưa về (> trễ + `overdue_grace_days`). Đối soát lệch tiền (escrow vs thực nhận > `mismatch_tolerance_pct`).
 

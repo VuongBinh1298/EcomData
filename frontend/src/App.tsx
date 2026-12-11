@@ -7,7 +7,6 @@ import Overview from "./pages/Overview";
 import Health from "./pages/Health";
 import Strategy from "./pages/Strategy";
 import Products from "./pages/Products";
-import Forecast from "./pages/Forecast";
 import Cashflow from "./pages/Cashflow";
 import Pnl from "./pages/Pnl";
 import Ads from "./pages/Ads";
@@ -18,7 +17,7 @@ import AdminSettings from "./pages/admin/Settings";
 import AdminUsers from "./pages/admin/Users";
 
 const MAIN = [
-  ["/", "Tổng quan"], ["/health", "Health vs kế hoạch"], ["/strategy", "Đề xuất chiến lược"], ["/products", "Hiệu suất sản phẩm"], ["/forecast", "Dự báo"],
+  ["/", "Tổng quan"], ["/health", "Health vs kế hoạch"], ["/strategy", "Đề xuất chiến lược"], ["/products", "Hiệu suất sản phẩm"],
   ["/cashflow", "Dòng tiền"], ["/pnl", "Lời / Lỗ"], ["/ads", "Phân tích Ads"], ["/customers", "Khách hàng (RFM)"], ["/inputs", "Giá vốn & Ads"],
 ];
 const ADMIN = [["/admin/settings", "Cấu hình & API key"], ["/admin/users", "Quản lý user"]];
@@ -67,7 +66,6 @@ export default function App() {
           <Route path="/health" element={<Health />} />
           <Route path="/strategy" element={<Strategy />} />
           <Route path="/products" element={<Products />} />
-          <Route path="/forecast" element={<Forecast />} />
           <Route path="/cashflow" element={<Cashflow />} />
           <Route path="/pnl" element={<Pnl />} />
           <Route path="/ads" element={<Ads />} />
