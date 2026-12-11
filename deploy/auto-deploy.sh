@@ -60,8 +60,8 @@ if grep -q '^frontend/' <<<"$CHANGED"; then
   if grep -qE '^frontend/(package\.json|package-lock\.json)$' <<<"$CHANGED" || [ ! -d node_modules ]; then
     npm ci --no-audit --no-fund --loglevel=error
   fi
-  npx tsc -b
-  npx vite build --outDir dist.new --emptyOutDir --logLevel warn
+  ./node_modules/.bin/tsc -b
+  ./node_modules/.bin/vite build --outDir dist.new --emptyOutDir --logLevel warn
   rm -rf dist.old; [ -d dist ] && mv dist dist.old; mv dist.new dist; rm -rf dist.old
   cd "$APP"
 fi
