@@ -1,0 +1,15 @@
+[Unit]
+Description=Sales Analytics API + 10-minute sync scheduler
+After=network-online.target docker.service
+Wants=docker.service
+
+[Service]
+User=binh
+WorkingDirectory=/home/binh/sales-analytics/backend
+ExecStartPre=/usr/bin/docker compose -f /home/binh/sales-analytics/docker-compose.yml up -d --wait db redis
+ExecStart=/home/binh/.local/bin/uv run --frozen uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

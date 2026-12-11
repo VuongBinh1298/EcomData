@@ -1,0 +1,9 @@
+.env
+__pycache__/
+.venv/
+node_modules/
+dist/
+.pytest_cache/
+data/
+ref/
+frontend/dist-static-snap/
