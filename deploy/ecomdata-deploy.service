@@ -1,0 +1,10 @@
+[Unit]
+Description=EcomData: auto-deploy latest origin/main
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/var/www/EcomData/deploy/auto-deploy.sh
+TimeoutStartSec=1200

@@ -1,0 +1,10 @@
+[Unit]
+Description=EcomData: check GitHub for new commits every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=60s
+Persistent=false
+
+[Install]
+WantedBy=timers.target
