@@ -6,5 +6,5 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 User=root
-ExecStart=/var/www/EcomData/deploy/auto-deploy.sh
+ExecStart=/usr/local/sbin/ecomdata-auto-deploy
 TimeoutStartSec=1200

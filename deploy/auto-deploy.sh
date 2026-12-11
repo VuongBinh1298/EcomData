@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Tự động deploy khi origin/main có commit mới (chạy bởi ecomdata-deploy.timer, user root).
+# Bản chạy thật được cài ra ngoài repo: install -m 755 deploy/auto-deploy.sh /usr/local/sbin/ecomdata-auto-deploy
+# (để commit lỗi/rollback không làm mất chính script deploy). Sửa file này xong phải cài lại.
 # Quy trình: fetch → fast-forward → uv sync → pytest → build frontend (thư mục tạm, đổi chỗ khi xong)
 #            → restart API → kiểm tra health. Lỗi ở bất kỳ bước nào → quay về commit cũ.
 set -Eeuo pipefail
