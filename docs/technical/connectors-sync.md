@@ -31,3 +31,17 @@ Connector mới kế thừa base, map trạng thái về bộ chuẩn, test ký 
 
 ## Thống kê chỉ tính nguồn đã kết nối
 `analytics/service.frames()` chỉ nạp orders/items/settlements/ads/traffic/snapshot của các sàn có `{p}_SOURCE = live` (`connected_platforms()`). Sàn mock/off vẫn sync để test nhưng không vào KPI, dashboard, forecast, strategy.
+
+## Shopee: kết nối shop (2026-12-11)
+- Shopee Console → App: **Redirect URL Domain** = `https://smilenutsdata.com`; **Live Push URL** = `https://smilenutsdata.com/api/shopee/push` (trả 200 body rỗng; chữ ký `HMAC-SHA256(partner_key, url|body)` chỉ được ghi log).
+- Nhập Partner ID + Partner Key ở Cấu hình → admin mở `https://smilenutsdata.com/oauth/shopee/start` → đăng nhập shop Shopee → callback đổi `code` lấy token, lưu `credentials.shopee` (`extra.shop_id`, `shop_name`, `authorized_at`).
+- Trạng thái: `GET /api/admin/oauth/shopee/status`. Sau đó đặt `SHOPEE_SOURCE=live`.
+
+## Lazada: kết nối shop (2026-12-11)
+- Lazada Open Platform → App Console → app: **Callback URL** = `https://smilenutsdata.com/oauth/lazada/callback` (phải khớp chính xác).
+- Nhập App Key + App Secret ở Cấu hình → admin mở `https://smilenutsdata.com/oauth/lazada/start` → đăng nhập Seller Center Lazada → callback đổi `code` lấy token, lưu `credentials.lazada`. Trạng thái: `GET /api/admin/oauth/lazada/status`. Sau đó `LAZADA_SOURCE=live`.
+
+## TikTok Ads (Marketing API): kết nối (2026-12-11)
+- business-api.tiktok.com → app → **Advertiser redirect URL** = `https://smilenutsdata.com/oauth/tiktok-ads/callback`. Quyền chỉ đọc (Ad Account, Reporting, GMV Max).
+- Cấu hình → TikTok Ads: nhập App ID + App Secret → admin mở `https://smilenutsdata.com/oauth/tiktok-ads/start` → chọn tài khoản quảng cáo → callback lưu token, advertiser_id (giữ cái đang cấu hình nếu có trong danh sách), store_id GMV Max (từ `/gmv_max/store/list/` nếu chỉ có 1 store; lỗi thì giữ giá trị cũ) → chạy `tiktok_ads.sync(force=True)` ở nền.
+- Trạng thái: `GET /api/admin/oauth/tiktok-ads/status` (`gmv_max_enabled` = có token + store_id).

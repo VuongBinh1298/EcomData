@@ -10,6 +10,9 @@ from app import scheduler
 from app.api.admin import router as admin_router
 from app.api.auth import router as auth_router
 from app.api.oauth import router as oauth_router
+from app.api.lazada import public as lazada_public, router as lazada_router
+from app.api.tiktok_ads_oauth import router as tiktok_ads_oauth_router
+from app.api.shopee import public as shopee_public, router as shopee_router
 from app.bootstrap import seed_market, seed_plans
 from app.runtime_config import load_overrides
 from app.api.routes import router
@@ -39,5 +42,10 @@ app.include_router(auth_router)
 app.include_router(router)
 app.include_router(admin_router)
 app.include_router(oauth_router)
+app.include_router(shopee_public)
+app.include_router(shopee_router)
+app.include_router(lazada_public)
+app.include_router(lazada_router)
+app.include_router(tiktok_ads_oauth_router)
 if "/sandbox/tiktok" in settings.tiktok_base_url:
     app.include_router(tiktok_sandbox)

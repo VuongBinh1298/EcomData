@@ -97,6 +97,8 @@ async def _live_token(session, platform: str, connector) -> None:
     connector.token = cred.access_token or connector.token
     if (cred.extra or {}).get("shop_cipher") and hasattr(connector, "cipher"):
         connector.cipher = cred.extra["shop_cipher"]
+    if (cred.extra or {}).get("shop_id") and hasattr(connector, "shop_id"):
+        connector.shop_id = cred.extra["shop_id"]  # shop chọn lúc uỷ quyền OAuth thắng giá trị .env
     now = datetime.now(timezone.utc)
     if cred.refresh_token and (cred.expires_at is None or cred.expires_at - now < timedelta(minutes=30)):
         r = await connector.refresh(cred.refresh_token)

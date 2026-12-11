@@ -22,6 +22,7 @@ STATUS_MAP = {
 }
 FEE_COMMISSION = ("Commission",)
 FEE_TRANSACTION = ("Payment Fee",)
+FINANCE_PAGE = 500  # max limit của /finance/transaction/details/get
 
 
 def sign(app_secret: str, path: str, params: dict) -> str:
@@ -29,10 +30,26 @@ def sign(app_secret: str, path: str, params: dict) -> str:
     return hmac.new(app_secret.encode(), base.encode(), hashlib.sha256).hexdigest().upper()
 
 
+_DMY_FORMATS = ("%d %b %Y %H:%M:%S", "%d %b %Y %H:%M", "%d %b %Y")  # finance API: "11 Dec 2026"
+
+
 def _dt(v: str | None) -> datetime | None:
+    """Parse Lazada dates: orders "2026-12-11 10:20:30 +0700", finance "11 Dec 2026". Naive -> giờ VN."""
     if not v:
         return None
-    return datetime.fromisoformat(v.replace(" +0700", "+07:00").replace(" ", "T", 1))
+    v = str(v).strip()
+    try:
+        d = datetime.fromisoformat(v.replace(" +0700", "+07:00").replace(" ", "T", 1))
+    except ValueError:
+        for fmt in _DMY_FORMATS:
+            try:
+                d = datetime.strptime(v, fmt)
+                break
+            except ValueError:
+                continue
+        else:
+            raise ValueError(f"Lazada: định dạng ngày không nhận ra: {v!r}")
+    return d if d.tzinfo else d.replace(tzinfo=settings.tz)
 
 
 class LazadaConnector(Connector):
@@ -110,13 +127,20 @@ class LazadaConnector(Connector):
         return out
 
     async def fetch_settlements(self, since: datetime, until: datetime) -> list[NormSettlement]:
-        r = await self._get("/finance/transaction/details/get", {
-            "start_time": since.strftime("%Y-%m-%d"), "end_time": until.strftime("%Y-%m-%d"),
-            "limit": 500, "offset": 0,
-        })
+        rows, offset = [], 0
+        while True:
+            r = await self._get("/finance/transaction/details/get", {
+                "start_time": since.strftime("%Y-%m-%d"), "end_time": until.strftime("%Y-%m-%d"),
+                "limit": FINANCE_PAGE, "offset": offset,
+            })
+            batch = r if isinstance(r, list) else (r or {}).get("transactions", [])
+            rows += batch
+            if len(batch) < FINANCE_PAGE:
+                break
+            offset += FINANCE_PAGE
         totals: dict[str, float] = defaultdict(float)
         last: dict[str, datetime] = {}
-        for t in r if isinstance(r, list) else r.get("transactions", []):
+        for t in rows:
             oid = str(t.get("order_no") or "")
             if not oid:
                 continue

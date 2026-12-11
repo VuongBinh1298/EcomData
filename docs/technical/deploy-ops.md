@@ -8,3 +8,9 @@
 - Log: `journalctl -u sales-analytics-api -f`; `docker compose logs web`.
 - Xoá sạch DB: `make reset` (mất user, cấu hình, plan → phải tạo lại admin).
 - Chuyển mock → live: xem `docs/skills/runbooks.md`.
+
+## Server production (smilenutsdata.com, Ubuntu 26.04, không Docker) — 2026-12-11
+- Code: `/var/www/EcomData`, user hệ thống `ecomdata`. PostgreSQL + Redis cài bằng apt (Redis dùng db 5). Python 3.12 do uv quản lý tại `/opt/uv-python` (`backend/.python-version`).
+- Backend: `deploy/ecomdata-api.service` → `/etc/systemd/system/` (uvicorn 127.0.0.1:8000, `--proxy-headers`). Log: `journalctl -u ecomdata-api -f`.
+- Nginx: `deploy/smilenutsdata.nginx.conf` → `/etc/nginx/conf.d/` (SSL Let's Encrypt do certbot quản lý; `/docs`, `/redoc`, `/openapi.json` trả 404).
+- Cập nhật: `git pull` → `cd backend && UV_PYTHON_INSTALL_DIR=/opt/uv-python uv sync --frozen` → `cd frontend && npm ci && npm run build` → `chown -R ecomdata:ecomdata /var/www/EcomData` → `systemctl restart ecomdata-api`.

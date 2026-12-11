@@ -1,0 +1,15 @@
+[Unit]
+Description=EcomData Sales Analytics API + sync scheduler
+After=network-online.target postgresql.service redis-server.service
+Wants=postgresql.service redis-server.service
+
+[Service]
+User=ecomdata
+Group=ecomdata
+WorkingDirectory=/var/www/EcomData/backend
+ExecStart=/var/www/EcomData/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

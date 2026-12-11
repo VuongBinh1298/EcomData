@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     history_days: int = 180
     timezone: str = "Asia/Ho_Chi_Minh"
     app_secret_key: str = ""
+    tiktok_ads_app_id: str = ""  # Marketing API app (business-api.tiktok.com), dùng cho OAuth
+    tiktok_ads_app_secret: str = ""
     tiktok_ads_access_token: str = ""
     tiktok_ads_advertiser_id: str = ""
     tiktok_ads_store_id: str = ""

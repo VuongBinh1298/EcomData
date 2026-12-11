@@ -31,8 +31,11 @@ FIELDS: list[Field] = [
     Field("tiktok_base_url", "API base URL", "TikTok Shop", help="Mặc định https://open-api.tiktokglobalshop.com"),
     Field("tiktok_shop_cipher", "Shop cipher", "TikTok Shop", help="Tự điền khi kết nối OAuth; chỉ sửa khi cần"),
     # ---- TikTok Ads (Marketing API, for ad spend / GMV Max / market signals)
+    Field("tiktok_ads_app_id", "Marketing API App ID", "TikTok Ads",
+          help="App tại business-api.tiktok.com; dùng để kết nối OAuth tại /oauth/tiktok-ads/start"),
+    Field("tiktok_ads_app_secret", "Marketing API App Secret", "TikTok Ads", "secret"),
     Field("tiktok_ads_access_token", "Marketing API access token", "TikTok Ads", "secret",
-          help="Tạo app tại business-api.tiktok.com (khác app TikTok Shop)"),
+          help="Tự điền khi kết nối OAuth; hoặc dán token tạo thủ công"),
     Field("tiktok_ads_advertiser_id", "Advertiser ID", "TikTok Ads", help="vd 7426297351121420289"),
     Field("tiktok_ads_store_id", "Store ID (GMV Max)", "TikTok Ads", help="vd 7495962403621538518"),
     # ---- Shopee

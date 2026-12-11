@@ -7,3 +7,4 @@ dist/
 data/
 ref/
 frontend/dist-static-snap/
+*.tsbuildinfo
