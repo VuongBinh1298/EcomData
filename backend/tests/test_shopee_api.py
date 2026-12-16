@@ -52,3 +52,28 @@ def test_refresh_error_is_explicit():
         lambda r: httpx.Response(200, json={"error": "error_auth", "message": "Invalid refresh_token"})))
     with pytest.raises(RuntimeError, match="uỷ quyền lại"):
         asyncio.run(c.refresh("bad"))
+
+
+def test_settlements_split_into_short_windows():
+    import asyncio
+    from datetime import datetime, timedelta, timezone
+
+    import httpx
+
+    from app.connectors.shopee import WALLET_WINDOW, ShopeeConnector
+
+    seen = []
+
+    def handler(r):
+        q = r.url.params
+        seen.append((int(q["create_time_from"]), int(q["create_time_to"])))
+        return httpx.Response(200, json={"error": "", "response": {"transaction_list": [
+            {"order_sn": f"SN{len(seen)}", "amount": 10, "create_time": q["create_time_from"]}], "more": False}})
+
+    c = ShopeeConnector(access_token="t")
+    c.client = httpx.AsyncClient(base_url="https://x", transport=httpx.MockTransport(handler))
+    until = datetime(2026, 12, 16, tzinfo=timezone.utc)
+    out = asyncio.run(c.fetch_settlements(until - timedelta(days=180), until))
+    assert len(seen) == 13 and len(out) == 13
+    assert all(b - a <= WALLET_WINDOW.total_seconds() for a, b in seen)
+    assert seen[0][0] == int((until - timedelta(days=180)).timestamp()) and seen[-1][1] == int(until.timestamp())

@@ -45,3 +45,4 @@
 | 2026-12-12 | Gỡ trang `/forecast` (tab Dự báo) khỏi sidebar, route và `pages/Forecast.tsx`; giữ `/api/forecast` vì Tổng quan (insights), Đề xuất chiến lược vẫn dùng | User yêu cầu bỏ tab; logic dự báo vẫn cần cho insights và chiến lược |
 | 2026-12-11 | Tự động deploy bằng systemd timer kéo `origin/main` mỗi phút (`deploy/auto-deploy.sh`), có test + rollback | Không cần cấu hình webhook/secret trên GitHub; cập nhật lên server ≤ 2 phút sau push |
 | 2026-12-16 | nginx: `/?…&shop_id=…` → 302 `/oauth/shopee/callback` | Uỷ quyền từ Shopee Console redirect về trang chủ (SPA bỏ qua `code`) nên chưa từng lấy được access/refresh token |
+| 2026-12-16 | Shopee `fetch_settlements` chia cửa sổ 14 ngày | `get_wallet_transaction_list` từ chối khoảng ≥15 ngày → lượt sync đầu (backfill 180 ngày) lỗi và bỏ toàn bộ đơn đã lấy |

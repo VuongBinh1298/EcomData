@@ -19,6 +19,7 @@ STATUS_MAP = {
     "IN_CANCEL": "CANCELLED", "CANCELLED": "CANCELLED", "TO_RETURN": "RETURNED",
 }
 MAX_WINDOW = timedelta(days=15)  # API limit for get_order_list
+WALLET_WINDOW = timedelta(days=14)  # get_wallet_transaction_list: khoảng phải < 15 ngày
 
 
 def sign(partner_key: str, partner_id: int, path: str, ts: int, access_token: str = "", shop_id: int | str = "") -> str:
@@ -134,18 +135,22 @@ class ShopeeConnector(Connector):
 
     async def fetch_settlements(self, since: datetime, until: datetime) -> list[NormSettlement]:
         out = []
-        page = 1
-        while True:
-            r = await self._get("/api/v2/payment/get_wallet_transaction_list", {
-                "page_no": page, "page_size": 100,
-                "create_time_from": int(since.timestamp()), "create_time_to": int(until.timestamp()),
-            })
-            for t in r.get("transaction_list", []):
-                if t.get("order_sn"):
-                    out.append(NormSettlement("shopee", t["order_sn"], float(t["amount"]), _ts(t["create_time"])))
-            if not r.get("more"):
-                break
-            page += 1
+        start = since
+        while start < until:  # wallet API từ chối khoảng >= 15 ngày ("time period too large")
+            end = min(start + WALLET_WINDOW, until)
+            page = 1  # page_no bắt đầu từ 1 (0 trả trùng trang 1)
+            while True:
+                r = await self._get("/api/v2/payment/get_wallet_transaction_list", {
+                    "page_no": page, "page_size": 100,
+                    "create_time_from": int(start.timestamp()), "create_time_to": int(end.timestamp()),
+                })
+                for t in r.get("transaction_list", []):
+                    if t.get("order_sn"):
+                        out.append(NormSettlement("shopee", t["order_sn"], float(t["amount"]), _ts(t["create_time"])))
+                if not r.get("more"):
+                    break
+                page += 1
+            start = end
         return out
 
 
