@@ -11,6 +11,7 @@ Mọi route cần đăng nhập (`current_user`), trừ `/api/auth/login` và ca
 | GET | /status | next_sync, interval, sources, connections (trạng thái kết nối từng sàn: connected/pending/failed/lost/off/mock), today, thresholds |
 | GET | /overview, /products, /cashflow, /customers/rfm, /insights | start,end |
 | GET | /pnl | start,end,period=day|week|month |
+| GET | /wallet | start,end,platform=tiktok|shopee|lazada → summary (vào/ra/rút, số dư đầu/cuối), daily, by_type, transactions, coverage |
 | GET | /forecast | horizon, start (display) |
 | GET | /strategy, /strategy/sources | start,end |
 | GET | /health-check/months, /health-check?month=YYYY-MM | |

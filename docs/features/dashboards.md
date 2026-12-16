@@ -13,6 +13,13 @@ Bảng SKU: GMV, SL, LN, biên, tăng trưởng vs kỳ trước, huỷ/hoàn, n
 ## Dòng tiền (`/cashflow`)
 Nhóm tiền: đã về ví / chờ đối soát / đang giao / mất do hoàn / GMV huỷ. Dự kiến tiền về theo ngày (độ trễ đối soát trung vị từng sàn). Đơn quá hạn chưa về (> trễ + `overdue_grace_days`). Đối soát lệch tiền (escrow vs thực nhận > `mismatch_tolerance_pct`).
 
+## Ví sàn (`/wallet`)
+Chọn sàn (chỉ sàn `live`) → dòng tiền ví từ API thật, bảng `wallet_transactions`. KPI: tiền vào, tiền ra, rút/chuyển về ngân hàng, số dư đầu/cuối kỳ (chỉ Shopee; sàn khác hiện "Chênh lệch vào − ra" và ghi rõ không có số dư). Biểu đồ vào/ra theo ngày (trên/dưới trục 0, màu của sàn) và số dư cuối ngày (chỉ Shopee), mỗi biểu đồ có DateRange riêng. Bảng theo loại giao dịch và chi tiết (lọc theo chiều tiền, tối đa 500 dòng mới nhất). Mỗi sàn ghi tên API nguồn trên trang.
+- Shopee: như Seller Center → Tài chính → Số dư → Dòng tiền (có nạp QC/Xu, điều chỉnh phí, rút tiền, số dư).
+- TikTok: `SETTLE` (tiền đối soát vào số dư, đã trừ phí) và `WITHDRAW` (rút về ngân hàng). Không có số dư, không có khoản trừ lẻ.
+- Lazada: từng dòng tiền hàng/phí (có `paid` / `Not Paid`) + mỗi kỳ payout là một dòng rút. Không có số dư theo giao dịch.
+Công thức: `docs/business/cashflow-pnl.md` → Ví sàn.
+
 ## Lời / Lỗ (`/pnl`)
 Theo ngày/tuần/tháng & theo sàn: GMV → voucher shop → DT thuần → giá vốn → phí sàn (hoa hồng, thanh toán, dịch vụ) → ship → mất do hoàn → ads → LN ròng.
 

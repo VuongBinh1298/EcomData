@@ -32,6 +32,16 @@ def _ts(v) -> datetime | None:
     return datetime.fromtimestamp(int(v), timezone.utc) if v else None
 
 
+def wallet_row(t: dict) -> dict:
+    """One get_wallet_transaction_list item → wallet_transactions row."""
+    bal = t.get("current_balance")
+    return {"transaction_id": str(t["transaction_id"]), "created_at": _ts(t["create_time"]),
+            "transaction_type": t.get("transaction_type") or "", "tab_type": t.get("transaction_tab_type") or "",
+            "money_flow": t.get("money_flow") or "", "status": t.get("status") or "",
+            "amount": float(t.get("amount") or 0), "balance_after": float(bal) if bal is not None else None,
+            "order_id": t.get("order_sn") or "", "description": (t.get("description") or "")[:255]}
+
+
 class ShopeeConnector(Connector):
     platform = "shopee"
     source = "live"
@@ -134,7 +144,8 @@ class ShopeeConnector(Connector):
         except RuntimeError:
             return {}
 
-    async def fetch_settlements(self, since: datetime, until: datetime) -> list[NormSettlement]:
+    async def _wallet_list(self, since: datetime, until: datetime) -> list[dict]:
+        """Raw get_wallet_transaction_list rows in [since, until)."""
         out = []
         start = since
         while start < until:  # wallet API từ chối khoảng >= 15 ngày ("time period too large")
@@ -145,14 +156,19 @@ class ShopeeConnector(Connector):
                     "page_no": page, "page_size": 100,
                     "create_time_from": int(start.timestamp()), "create_time_to": int(end.timestamp()),
                 })
-                for t in r.get("transaction_list", []):
-                    if t.get("order_sn"):
-                        out.append(NormSettlement("shopee", t["order_sn"], float(t["amount"]), _ts(t["create_time"])))
+                out += r.get("transaction_list", [])
                 if not r.get("more"):
                     break
                 page += 1
             start = end
         return out
+
+    async def fetch_settlements(self, since: datetime, until: datetime) -> list[NormSettlement]:
+        return [NormSettlement("shopee", t["order_sn"], float(t["amount"]), _ts(t["create_time"]))
+                for t in await self._wallet_list(since, until) if t.get("order_sn")]
+
+    async def fetch_wallet(self, since: datetime, until: datetime) -> list[dict]:
+        return [wallet_row(t) for t in await self._wallet_list(since, until) if t.get("transaction_id")]
 
 
     # ---- enrichment: Ads API daily performance + listing snapshot (unverified against production) ----

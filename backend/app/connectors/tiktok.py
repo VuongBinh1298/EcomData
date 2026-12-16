@@ -41,9 +41,24 @@ def _f(v) -> float:
         return 0.0
 
 
+WALLET_TYPES = "WITHDRAW,SETTLE,TRANSFER,REVERSE"
+WALLET_IN = {"SETTLE", "REVERSE"}  # SETTLE = tiền đối soát vào số dư; REVERSE = lệnh rút bị hoàn (chưa gặp trên shop thật)
+
+
+def wallet_row(w: dict) -> dict:
+    """One /finance/202309/withdrawals item → wallet_transactions row. API trả amount dương; tiền ra ghi số âm."""
+    t = (w.get("type") or "").upper()
+    flow = "MONEY_IN" if t in WALLET_IN else "MONEY_OUT"
+    amt = abs(_f(w.get("amount")))
+    return {"transaction_id": str(w["id"]), "created_at": _ts(w.get("create_time")), "transaction_type": t,
+            "tab_type": "", "money_flow": flow, "status": w.get("status") or "",
+            "amount": amt if flow == "MONEY_IN" else -amt, "balance_after": None, "order_id": "", "description": ""}
+
+
 class TikTokConnector(Connector):
     platform = "tiktok"
     source = "live"
+    wallet_overlap_days = 7  # lệnh rút PROCESSING → SUCCESS sau vài ngày
 
     def __init__(self, access_token: str | None = None):
         self.key = settings.tiktok_app_key
@@ -138,6 +153,20 @@ class TikTokConnector(Connector):
                     tx_token = tx.get("next_page_token", "")
                     if not tx_token:
                         break
+            token = d.get("next_page_token", "")
+            if not token:
+                break
+        return out
+
+    async def fetch_wallet(self, since: datetime, until: datetime) -> list[dict]:
+        out, token = [], ""
+        while True:
+            q = {"types": WALLET_TYPES, "create_time_ge": int(since.timestamp()), "create_time_lt": int(until.timestamp()),
+                 "page_size": 100}
+            if token:
+                q["page_token"] = token
+            d = await self._call("GET", "/finance/202309/withdrawals", q)
+            out += [wallet_row(w) for w in d.get("withdrawals", []) if w.get("id")]
             token = d.get("next_page_token", "")
             if not token:
                 break

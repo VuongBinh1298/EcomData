@@ -326,3 +326,29 @@ async def warm_cache() -> None:
     s90, _ = default_range(90)
     await asyncio.gather(get_overview(s30, e), get_products(s30, e), get_cashflow(s90, e), get_pnl(s90, e, "week"))
     await get_insights(s30, e)
+
+
+async def get_wallet(platform: str, start: date, end: date):
+    """Giao dịch ví sàn trong khoảng ngày (giờ địa phương) + giao dịch cuối trước đó để có số dư đầu kỳ."""
+    from app.analytics.wallet import local_bounds, wallet_report
+    from app.connectors.registry import source_of
+
+    cols = ("transaction_id, created_at, transaction_type, tab_type, money_flow, status, amount, balance_after, "
+            "order_id, description")
+
+    async def run():
+        a, b = local_bounds(start, end, TZ)
+        async with SessionLocal() as s:
+            rows = [dict(r._mapping) for r in (await s.execute(text(
+                f"select {cols} from wallet_transactions where platform = :p and created_at >= :a and created_at < :b"),
+                {"p": platform, "a": a, "b": b})).all()]
+            prev = (await s.execute(text(
+                f"select {cols} from wallet_transactions where platform = :p and created_at < :a "
+                "order by created_at desc, transaction_id desc limit 1"), {"p": platform, "a": a})).first()
+            span = (await s.execute(text("select min(created_at), max(created_at), count(*) from wallet_transactions "
+                                         "where platform = :p"), {"p": platform})).first()
+        out = await asyncio.to_thread(wallet_report, rows, dict(prev._mapping) if prev else None, start, end, TZ)
+        out["source"] = source_of(platform)
+        out["coverage"] = {"from": span[0], "to": span[1], "rows": span[2]}
+        return out
+    return await cached(_k("wallet", platform, start, end), run)

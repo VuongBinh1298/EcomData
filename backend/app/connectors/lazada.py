@@ -52,9 +52,33 @@ def _dt(v: str | None) -> datetime | None:
     return d if d.tzinfo else d.replace(tzinfo=settings.tz)
 
 
+def _num(v) -> float:
+    """"-39,731.00" / "661976.00 VND" → float."""
+    return float(str(v or "0").replace(",", "").replace("VND", "").strip() or 0)
+
+
+def wallet_row(t: dict) -> dict:
+    """One /finance/transaction/details/get line → wallet_transactions row. Khoá = transaction_number + fee_type."""
+    amt = _num(t.get("amount"))
+    return {"transaction_id": f"{t['transaction_number']}:{t.get('fee_type') or ''}", "created_at": _dt(t.get("transaction_date")),
+            "transaction_type": t.get("fee_name") or "", "tab_type": t.get("transaction_type") or "",
+            "money_flow": "MONEY_IN" if amt > 0 else "MONEY_OUT", "status": t.get("paid_status") or "",
+            "amount": amt, "balance_after": None, "order_id": str(t.get("order_no") or ""),
+            "description": (t.get("comment") or t.get("details") or "")[:255]}
+
+
+def payout_row(x: dict) -> dict:
+    """One /finance/payout/status/get statement → khoản chuyển về ngân hàng (tiền ra, số âm)."""
+    return {"transaction_id": f"payout:{x['statement_number']}", "created_at": _dt(x.get("updated_at") or x.get("created_at")),
+            "transaction_type": "PAYOUT", "tab_type": "payout", "money_flow": "MONEY_OUT",
+            "status": "paid" if str(x.get("paid")) == "1" else "Not Paid", "amount": -_num(x.get("payout")),
+            "balance_after": None, "order_id": "", "description": f"Thanh toán kỳ {x['statement_number']}"}
+
+
 class LazadaConnector(Connector):
     platform = "lazada"
     source = "live"
+    wallet_overlap_days = 14  # dòng "Not Paid" chuyển "paid" khi Lazada trả kỳ
 
     def __init__(self, access_token: str | None = None):
         self.key = settings.lazada_app_key
@@ -126,7 +150,7 @@ class LazadaConnector(Connector):
                 ))
         return out
 
-    async def fetch_settlements(self, since: datetime, until: datetime) -> list[NormSettlement]:
+    async def _finance_rows(self, since: datetime, until: datetime) -> list[dict]:
         rows, offset = [], 0
         while True:
             r = await self._get("/finance/transaction/details/get", {
@@ -138,6 +162,10 @@ class LazadaConnector(Connector):
             if len(batch) < FINANCE_PAGE:
                 break
             offset += FINANCE_PAGE
+        return rows
+
+    async def fetch_settlements(self, since: datetime, until: datetime) -> list[NormSettlement]:
+        rows = await self._finance_rows(since, until)
         totals: dict[str, float] = defaultdict(float)
         last: dict[str, datetime] = {}
         for t in rows:
@@ -147,6 +175,12 @@ class LazadaConnector(Connector):
             totals[oid] += float(str(t.get("amount", "0")).replace(",", ""))
             last[oid] = _dt(t.get("transaction_date")) or until
         return [NormSettlement("lazada", k, v, last[k]) for k, v in totals.items()]
+
+    async def fetch_wallet(self, since: datetime, until: datetime) -> list[dict]:
+        rows = [wallet_row(t) for t in await self._finance_rows(since, until) if t.get("transaction_number")]
+        p = await self._get("/finance/payout/status/get", {"created_after": since.strftime("%Y-%m-%d")})
+        rows += [payout_row(x) for x in (p if isinstance(p, list) else []) if x.get("statement_number")]
+        return rows
 
     async def aclose(self):
         await self.client.aclose()

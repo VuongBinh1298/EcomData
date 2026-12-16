@@ -50,6 +50,7 @@ class NormSettlement:
 class Connector(ABC):
     platform: str
     source: str  # mock | live
+    wallet_overlap_days: int = 2  # lượt sync ví lấy lại N ngày gần nhất để cập nhật trạng thái giao dịch
 
     @abstractmethod
     async def fetch_orders(self, since: datetime, until: datetime) -> list[NormOrder]:
@@ -70,6 +71,11 @@ class Connector(ABC):
 
     async def fetch_ads(self, start: date, end: date) -> list[dict]:
         """Daily ad rows: {day, amount, attributed_gmv, impressions, clicks}."""
+        return []
+
+    async def fetch_wallet(self, since: datetime, until: datetime) -> list[dict]:
+        """Every wallet transaction in [since, until): {transaction_id, created_at, transaction_type, tab_type,
+        money_flow, status, amount (signed), balance_after, order_id, description}."""
         return []
 
     async def aclose(self) -> None:

@@ -14,7 +14,7 @@ from app.connectors.mock import CATALOG
 from app.connectors.registry import build_connector, source_of
 from app.db import SessionLocal
 from app.models import (AdSpend, Credential, Order, OrderItem, ProductCost, ProductSnapshot, Settlement, SyncLog,
-                        TrafficDaily)
+                        TrafficDaily, WalletTransaction)
 
 log = logging.getLogger(__name__)
 PLATFORMS = ("tiktok", "shopee", "lazada")
@@ -152,7 +152,32 @@ async def _sync_extras(session, platform: str, conn) -> str | None:
             await session.rollback()
             log.warning("enrichment %s/%s failed: %s", platform, name, e)
             errors.append(f"{name}: {type(e).__name__}: {e}")
+    try:
+        await _sync_wallet(session, platform, conn)
+    except Exception as e:
+        await session.rollback()
+        log.warning("enrichment %s/wallet failed: %s", platform, e)
+        errors.append(f"wallet: {type(e).__name__}: {e}")
     return "; ".join(errors) or None
+
+
+WALLET_COLS = ("created_at", "transaction_type", "tab_type", "money_flow", "status", "amount", "balance_after",
+               "order_id", "description")
+
+
+async def _sync_wallet(session, platform: str, conn) -> int:
+    """All wallet transactions (money in/out, withdrawals). Backfills history_days on first run."""
+    now = datetime.now(timezone.utc)
+    last = await session.scalar(select(func.max(WalletTransaction.created_at)).where(WalletTransaction.platform == platform))
+    since = last - timedelta(days=conn.wallet_overlap_days) if last else now - timedelta(days=settings.history_days)
+    rows = _last_per_key(await conn.fetch_wallet(since, now), lambda r: r["transaction_id"])
+    for chunk in _chunks(rows, 2000):
+        stmt = insert(WalletTransaction).values([{"platform": platform, **r} for r in chunk])
+        stmt = stmt.on_conflict_do_update(index_elements=["platform", "transaction_id"],
+                                          set_={c: getattr(stmt.excluded, c) for c in WALLET_COLS})
+        await session.execute(stmt)
+    await session.commit()
+    return len(rows)
 
 
 TRAFFIC_COLS = ("gmv", "impressions", "page_views", "visitors", "buyers")

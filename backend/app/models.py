@@ -63,6 +63,25 @@ class Settlement(Base):
     fees: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))  # actual fee breakdown from finance API
 
 
+class WalletTransaction(Base):
+    """Mọi giao dịch ví sàn (tiền vào/ra, rút tiền), đúng như API ví trả về. Hiện chỉ Shopee."""
+
+    __tablename__ = "wallet_transactions"
+    __table_args__ = (UniqueConstraint("platform", "transaction_id"), Index("ix_wallet_at", "platform", "created_at"))
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    platform: Mapped[str] = mapped_column(String(16))
+    transaction_id: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    transaction_type: Mapped[str] = mapped_column(String(64), default="")
+    tab_type: Mapped[str] = mapped_column(String(64), default="")       # nhóm như tab trên Seller Center
+    money_flow: Mapped[str] = mapped_column(String(16), default="")     # MONEY_IN / MONEY_OUT
+    status: Mapped[str] = mapped_column(String(32), default="")
+    amount: Mapped[float] = mapped_column(Float, default=0)             # có dấu: tiền ra là số âm
+    balance_after: Mapped[float | None] = mapped_column(Float)          # current_balance sau giao dịch
+    order_id: Mapped[str] = mapped_column(String(64), default="")
+    description: Mapped[str] = mapped_column(String(255), default="")
+
+
 class ProductCost(Base):
     __tablename__ = "product_costs"
     sku: Mapped[str] = mapped_column(String(64), primary_key=True)

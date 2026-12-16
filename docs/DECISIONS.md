@@ -47,3 +47,5 @@
 | 2026-12-16 | nginx: `/?…&shop_id=…` → 302 `/oauth/shopee/callback` | Uỷ quyền từ Shopee Console redirect về trang chủ (SPA bỏ qua `code`) nên chưa từng lấy được access/refresh token |
 | 2026-12-16 | Shopee `fetch_settlements` chia cửa sổ 14 ngày | `get_wallet_transaction_list` từ chối khoảng ≥15 ngày → lượt sync đầu (backfill 180 ngày) lỗi và bỏ toàn bộ đơn đã lấy |
 | 2026-12-16 | Shopee `fetch_ads` chia cửa sổ 28 ngày | `get_all_cpc_ads_daily_performance` từ chối khoảng > 1 tháng (enrichment ads lỗi) |
+| 2026-12-16 | Thêm bảng `wallet_transactions` + trang `/wallet` (Ví Shopee): lưu mọi giao dịch ví từ `get_wallet_transaction_list` | `settlements` chỉ giữ dòng gắn đơn nên mất nạp QC, điều chỉnh, rút tiền và số dư; user cần xem Dòng tiền ví như Seller Center |
+| 2026-12-16 | Mở rộng `/wallet` thành "Ví sàn" cho TikTok (`finance/withdrawals`) và Lazada (`transaction/details` + `payout/status`); giao dịch FAILED/CANCELLED không cộng vào tổng | User cần dòng tiền ví cả 3 sàn; TikTok/Lazada không có số dư theo giao dịch nên chỉ Shopee hiện số dư |
