@@ -1,5 +1,6 @@
 import { ReactNode, useMemo, useState } from "react";
-import { PF_COLOR, PF_LABEL, pct } from "../format";
+import { PF_COLOR, PF_LABEL, PLATFORMS, pct } from "../format";
+import { useApi } from "../api";
 
 export function Card({ title, sub, children, right }: { title?: string; sub?: string; children: ReactNode; right?: ReactNode }) {
   return (
@@ -123,4 +124,24 @@ export function Hero({ label, value, title, status, statusText, sub, delta, inve
       {sub && <div className="sub">{sub}</div>}
     </div>
   );
+}
+
+/** Tab con theo sàn: "all" = Tổng + các sàn đã kết nối (live). */
+export function PlatformTabs({ value, onChange, platforms }: { value: string; onChange: (v: string) => void; platforms: readonly string[] }) {
+  const tabs = ["all", ...platforms];
+  return (
+    <div className="chips" role="tablist" aria-label="Sàn" style={{ margin: "0 0 12px" }}>
+      {tabs.map((p) => (
+        <button key={p} type="button" role="tab" aria-selected={p === value} className={p === value ? "chip on" : "chip"} onClick={() => onChange(p)}>
+          {p === "all" ? "Tổng" : PF_LABEL[p] ?? p}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Sàn đã kết nối API (nguồn live) theo /status. */
+export function useLivePlatforms(): string[] {
+  const st = useApi<any>("/status");
+  return PLATFORMS.filter((p) => st.data?.sources?.[p] === "live");
 }

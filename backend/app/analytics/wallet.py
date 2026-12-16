@@ -79,13 +79,18 @@ def _r(v: float) -> float:
     return round(v, 0)
 
 
-def wallet_report(rows: list[dict], prev: dict | None, start: date, end: date, tz: str | ZoneInfo) -> dict:
+def wallet_report(rows: list[dict], prev: dict | None, start: date, end: date, tz: str | ZoneInfo,
+                  balance: bool = True) -> dict:
     """rows: giao dịch có created_at trong [start, end] (giờ địa phương); prev: giao dịch cuối trước start (số dư đầu kỳ).
 
     Số tiền có dấu (tiền ra âm). Tổng = tổng amount theo nhóm (bỏ giao dịch thất bại/huỷ); số dư lấy từ balance_after
     của API, không tự cộng dồn — sàn không trả số dư thì opening/closing/balance = None.
+    balance=False (tab Tổng, gộp nhiều sàn): bỏ số dư — không cộng số dư một sàn với dòng tiền sàn khác.
+    Dòng có key "platform" → thêm by_platform và daily in_<sàn> / out_<sàn> (out gồm cả rút tiền).
     """
     z = ZoneInfo(tz) if isinstance(tz, str) else tz
+    if not balance:
+        rows, prev = [{**r, "balance_after": None} for r in rows], None
     rows = sorted(rows, key=lambda r: (r["created_at"], int(r["transaction_id"]) if str(r["transaction_id"]).isdigit() else 0))
     day_of = lambda r: r["created_at"].astimezone(z).date()  # noqa: E731
 
@@ -99,6 +104,7 @@ def wallet_report(rows: list[dict], prev: dict | None, start: date, end: date, t
     cnt = {"in": 0, "out": 0, "withdrawal": 0}
     days: dict[date, dict] = defaultdict(lambda: {"in": 0.0, "out": 0.0, "withdrawal": 0.0, "balance": None})
     types: dict[tuple, dict] = {}
+    per: dict[str, dict] = {}
     for r in rows:
         if (r.get("status") or "").upper() in FAILED:
             continue
@@ -109,8 +115,15 @@ def wallet_report(rows: list[dict], prev: dict | None, start: date, end: date, t
         d[k] += a
         if r.get("balance_after") is not None:
             d["balance"] = r["balance_after"]
-        t = types.setdefault((r["transaction_type"], r.get("tab_type") or "", k), {
-            "transaction_type": r["transaction_type"], "kind": k,
+        pf = r.get("platform") or ""
+        if pf:
+            side = "in" if k == "in" else "out"
+            d[f"{side}_{pf}"] = d.get(f"{side}_{pf}", 0.0) + a
+            b = per.setdefault(pf, {"platform": pf, "in": 0.0, "out": 0.0, "withdrawal": 0.0, "count": 0})
+            b[k] += a
+            b["count"] += 1
+        t = types.setdefault((pf, r["transaction_type"], r.get("tab_type") or "", k), {
+            "platform": pf, "transaction_type": r["transaction_type"], "kind": k,
             "label": TYPE_LABEL.get(r["transaction_type"], r["transaction_type"] or "Khác"),
             "group": TAB_LABEL.get(r.get("tab_type") or "", r.get("tab_type") or "–"), "count": 0, "amount": 0.0})
         t["count"] += 1
@@ -122,7 +135,8 @@ def wallet_report(rows: list[dict], prev: dict | None, start: date, end: date, t
         if d and d["balance"] is not None:
             bal = d["balance"]
         daily.append({"day": cur.isoformat(), "in": _r(d["in"]) if d else 0, "out": _r(d["out"]) if d else 0,
-                      "withdrawal": _r(d["withdrawal"]) if d else 0, "balance": bal})
+                      "withdrawal": _r(d["withdrawal"]) if d else 0, "balance": bal,
+                      **({k: _r(v) for k, v in d.items() if k.startswith(("in_", "out_"))} if d else {})})
         cur += timedelta(days=1)
 
     return {
@@ -135,9 +149,12 @@ def wallet_report(rows: list[dict], prev: dict | None, start: date, end: date, t
             "has_balance": any(r.get("balance_after") is not None for r in rows) or opening is not None,
         },
         "daily": daily,
+        "by_platform": [{**b, **{k: _r(b[k]) for k in ("in", "out", "withdrawal")}, "net": _r(b["in"] + b["out"] + b["withdrawal"])}
+                        for b in per.values()],
         "by_type": sorted(({**t, "amount": _r(t["amount"])} for t in types.values()), key=lambda t: -abs(t["amount"])),
         "transactions": [{
             "created_at": r["created_at"].isoformat(), "transaction_id": str(r["transaction_id"]), "kind": kind(r),
+            "platform": r.get("platform") or "",
             "label": TYPE_LABEL.get(r["transaction_type"], r["transaction_type"]),
             "group": TAB_LABEL.get(r.get("tab_type") or "", r.get("tab_type") or ""), "description": r.get("description", ""),
             "order_id": r.get("order_id", ""), "status": r.get("status", ""), "amount": r["amount"],

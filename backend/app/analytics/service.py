@@ -218,13 +218,17 @@ async def get_pnl(start: date, end: date, period: str):
     return await cached(_k("pnl", start, end, period), run)
 
 
-async def get_cashflow(start: date, end: date):
+async def get_cashflow(start: date, end: date, platform: str = "all"):
+    """platform="all" = mọi sàn đã kết nối; tên sàn = chỉ đơn/settlement của sàn đó (cùng công thức core.cashflow)."""
     g, tol = settings.overdue_grace_days, settings.mismatch_tolerance_pct
 
     async def run():
         f = await frames()
-        return await asyncio.to_thread(core.cashflow, f["orders"], f["settlements"], _now(), TZ, start, end, g, tol)
-    return await cached(_k("cashflow", start, end, g, tol), run)
+        o, st = f["orders"], f["settlements"]
+        if platform != "all":
+            o, st = only_platforms(o, (platform,)), only_platforms(st, (platform,))
+        return await asyncio.to_thread(core.cashflow, o, st, _now(), TZ, start, end, g, tol)
+    return await cached(_k("cashflow", platform, start, end, g, tol), run)
 
 
 async def get_rfm(start: date, end: date):
@@ -329,36 +333,42 @@ async def warm_cache() -> None:
 
 
 async def get_wallet(platform: str, start: date, end: date):
-    """Giao dịch ví sàn trong khoảng ngày (giờ địa phương) + giao dịch cuối trước đó để có số dư đầu kỳ."""
+    """Giao dịch ví sàn trong khoảng ngày (giờ địa phương) + giao dịch cuối trước đó để có số dư đầu kỳ.
+    platform="all": gộp các sàn đã kết nối, không có số dư (mỗi sàn một ví, chỉ Shopee có số dư)."""
     from app.analytics.wallet import local_bounds, wallet_report
     from app.connectors.registry import source_of
 
-    cols = ("transaction_id, created_at, transaction_type, tab_type, money_flow, status, amount, balance_after, "
+    cols = ("platform, transaction_id, created_at, transaction_type, tab_type, money_flow, status, amount, balance_after, "
             "order_id, description")
+    plats = list(connected_platforms()) if platform == "all" else [platform]
 
     async def run():
         a, b = local_bounds(start, end, TZ)
         async with SessionLocal() as s:
             rows = [dict(r._mapping) for r in (await s.execute(text(
-                f"select {cols} from wallet_transactions where platform = :p and created_at >= :a and created_at < :b"),
-                {"p": platform, "a": a, "b": b})).all()]
-            prev = (await s.execute(text(
-                f"select {cols} from wallet_transactions where platform = :p and created_at < :a "
-                "order by created_at desc, transaction_id desc limit 1"), {"p": platform, "a": a})).first()
+                f"select {cols} from wallet_transactions where platform = any(:p) and created_at >= :a and created_at < :b"),
+                {"p": plats, "a": a, "b": b})).all()]
+            prev = None
+            if platform != "all":
+                prev = (await s.execute(text(
+                    f"select {cols} from wallet_transactions where platform = :p and created_at < :a "
+                    "order by created_at desc, transaction_id desc limit 1"), {"p": platform, "a": a})).first()
             span = (await s.execute(text("select min(created_at), max(created_at), count(*) from wallet_transactions "
-                                         "where platform = :p"), {"p": platform})).first()
-        out = await asyncio.to_thread(wallet_report, rows, dict(prev._mapping) if prev else None, start, end, TZ)
-        out["source"] = source_of(platform)
+                                         "where platform = any(:p)"), {"p": plats})).first()
+        out = await asyncio.to_thread(wallet_report, rows, dict(prev._mapping) if prev else None, start, end, TZ,
+                                      platform != "all")
+        out["source"] = "live" if platform == "all" else source_of(platform)
+        out["platforms"] = plats
         out["coverage"] = {"from": span[0], "to": span[1], "rows": span[2]}
         return out
-    return await cached(_k("wallet", platform, start, end), run)
+    return await cached(_k("wallet", platform, *plats, start, end), run)
 
 
-async def get_money(start: date, end: date):
-    """Dòng tiền tổng (ảnh chụp hiện tại) + lịch sử chốt theo ngày. Chỉ sàn đã kết nối (live)."""
+async def get_money(start: date, end: date, platform: str = "all"):
+    """Dòng tiền tổng (ảnh chụp hiện tại) + lịch sử chốt theo ngày. Chỉ sàn đã kết nối (live); platform = 1 sàn hoặc all."""
     from app.analytics.money import money_overview, wallet_position
 
-    plats = connected_platforms()
+    plats = tuple(p for p in connected_platforms() if platform in ("all", p))
 
     async def run():
         now = _now()

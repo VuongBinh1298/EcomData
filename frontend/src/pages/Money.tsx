@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { useApi } from "../api";
 import DateRange, { fmtD } from "../components/DateRange";
 import { useRangeQuery } from "../rangeQuery";
-import { Card, ChartTooltip, Kpi, Loading, PlatformLegend, Table } from "../components/ui";
+import { Card, ChartTooltip, Kpi, Loading, PlatformLegend, PlatformTabs, Table, useLivePlatforms } from "../components/ui";
 import { PF_COLOR, PF_LABEL, ddmm, num, short, vnd, vndK } from "../format";
 
 type Cell = { amount: number; items: number; estimated: boolean; methods: string[] } | null;
@@ -27,8 +27,11 @@ function Amount({ c }: { c: Cell }) {
 }
 
 export default function Money() {
-  const snap = useApi<any>("/money");
-  const hist = useRangeQuery<any>("/money", "30");
+  const live = useLivePlatforms();
+  const [pf, setPf] = useState("all");
+  const all = pf === "all";
+  const snap = useApi<any>(`/money?platform=${pf}`);
+  const hist = useRangeQuery<any>("/money", "30", `&platform=${pf}`);
   const [stage, setStage] = useState("all");
   const d = snap.data;
   const pfs: string[] = d?.platforms ?? [];
@@ -39,6 +42,7 @@ export default function Money() {
       <div className="toolbar"><h2 style={{ flex: 1 }}>Dòng tiền tổng</h2>
         {d && <span className="muted">Ảnh chụp lúc sync gần nhất: {pfs.map((p) => `${PF_LABEL[p]} ${dt(d.fetched_at[p])}`).join(" · ")}</span>}
       </div>
+      <PlatformTabs value={pf} onChange={(v) => { setPf(v); setStage("all"); }} platforms={live} />
       <Loading q={snap} />
       {d && pfs.length === 0 && <p className="muted">Chưa có sàn nào kết nối API.</p>}
       {d && pfs.length > 0 && (
@@ -48,38 +52,38 @@ export default function Money() {
             Dấu <b>~</b> = ước tính. Di chuột vào số để xem cách tính.
           </p>
           <div className="grid kpis">
-            <Kpi label="Tổng tiền đang ở sàn" value={vndK(d.summary.total)} title={vnd(d.summary.total)} />
+            <Kpi label={all ? "Tổng tiền đang ở sàn" : `Tiền đang ở ${PF_LABEL[pf]}`} value={vndK(d.summary.total)} title={vnd(d.summary.total)} />
             <Kpi label="Trong ví / số dư sàn" value={vndK(d.summary.wallet)} title={vnd(d.summary.wallet)} />
             <Kpi label="Trong luồng đơn, chưa về ví" value={vndK(d.summary.in_flow)} title={vnd(d.summary.in_flow)} />
-            {pfs.map((p) => {
+            {all && pfs.map((p) => {
               const b = d.summary.by_platform[p];
               return <Kpi key={p} label={PF_LABEL[p]} value={vndK(b.total)} title={vnd(b.total)} sub={<>Ví {vndK(b.wallet)} · luồng đơn {vndK(b.in_flow)}</>} />;
             })}
           </div>
-          <Card title="Theo giai đoạn × sàn" sub="Số tiền · số đơn/giao dịch">
+          <Card title={all ? "Theo giai đoạn × sàn" : "Theo giai đoạn"} sub="Số tiền · số đơn/giao dịch">
             <div className="scroll">
               <table>
-                <thead><tr><th className="l">Giai đoạn</th>{pfs.map((p) => <th key={p}>{PF_LABEL[p]}</th>)}<th>Tổng</th></tr></thead>
+                <thead><tr><th className="l">Giai đoạn</th>{pfs.map((p) => <th key={p}>{PF_LABEL[p]}</th>)}{all && <th>Tổng</th>}</tr></thead>
                 <tbody>
                   {d.matrix.map((r: any) => (
                     <tr key={r.stage}>
                       <td className="l">{r.label}{!r.in_flow && <span className="muted"> (đã ở ví)</span>}</td>
                       {pfs.map((p) => <td key={p}><Amount c={r[p]} /></td>)}
-                      <td><b>{vnd(r.total)}</b></td>
+                      {all && <td><b>{vnd(r.total)}</b></td>}
                     </tr>
                   ))}
                   <tr>
                     <td className="l"><b>Tổng</b></td>
                     {pfs.map((p) => <td key={p}><b>{vnd(d.summary.by_platform[p].total)}</b></td>)}
-                    <td><b>{vnd(d.summary.total)}</b></td>
+                    {all && <td><b>{vnd(d.summary.total)}</b></td>}
                   </tr>
                 </tbody>
               </table>
             </div>
           </Card>
           <div className="grid cols-2">
-            <Card title="Tiền theo giai đoạn" sub="Ảnh chụp hiện tại, chồng theo sàn">
-              <PlatformLegend keys={pfs} />
+            <Card title="Tiền theo giai đoạn" sub={all ? "Ảnh chụp hiện tại, chồng theo sàn" : "Ảnh chụp hiện tại"}>
+              {pfs.length > 1 && <PlatformLegend keys={pfs} />}
               <ResponsiveContainer width="100%" height={Math.max(200, bars.length * 44)}>
                 <BarChart data={bars} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 0 }} barCategoryGap="25%">
                   <CartesianGrid horizontal={false} />
@@ -93,11 +97,11 @@ export default function Money() {
                 </BarChart>
               </ResponsiveContainer>
             </Card>
-            <Card title="Tổng tiền đang ở sàn theo ngày" sub="Chốt theo lượt sync cuối mỗi ngày (bắt đầu lưu từ 16/12/2026)"
+            <Card title={all ? "Tổng tiền đang ở sàn theo ngày" : `Tiền đang ở ${PF_LABEL[pf]} theo ngày`} sub="Chốt theo lượt sync cuối mỗi ngày (bắt đầu lưu từ 16/12/2026)"
               right={<DateRange compact value={hist.range} onChange={hist.setRange} />}>
               <Loading q={hist.q} />
               {hist.q.data && (hist.q.data.history.length === 0 ? <p className="muted">Chưa có dữ liệu chốt trong khoảng này.</p> : <>
-                <PlatformLegend keys={pfs} />
+                {pfs.length > 1 && <PlatformLegend keys={pfs} />}
                 <ResponsiveContainer width="100%" height={240}>
                   <BarChart data={hist.q.data.history} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="20%">
                     <CartesianGrid vertical={false} />
@@ -119,7 +123,7 @@ export default function Money() {
               {d.matrix.filter((r: any) => r.in_flow).map((r: any) => <option key={r.stage} value={r.stage}>{r.label}</option>)}
             </select>}>
             <Table<any> rows={items.slice(0, MAX_ROWS)} cols={[
-              { key: "platform", label: "Sàn", left: true, fmt: (v) => PF_LABEL[v] ?? v },
+              ...(all ? [{ key: "platform", label: "Sàn", left: true, fmt: (v: string) => PF_LABEL[v] ?? v }] : []),
               { key: "order_id", label: "Mã đơn", left: true },
               { key: "stage_label", label: "Giai đoạn", left: true },
               { key: "api_status", label: "Trạng thái sàn trả", left: true, fmt: (v) => v || <span className="muted">–</span> },

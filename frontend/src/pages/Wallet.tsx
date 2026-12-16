@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { useApi } from "../api";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import DateRange from "../components/DateRange";
 import { useRangeQuery } from "../rangeQuery";
-import { Card, ChartTooltip, Col, Kpi, Loading, Table } from "../components/ui";
-import { PF_COLOR, PF_LABEL, PLATFORMS, ddmm, num, short, vnd, vndK } from "../format";
+import { Card, ChartTooltip, Col, Kpi, Loading, PlatformLegend, PlatformTabs, Table, useLivePlatforms } from "../components/ui";
+import { PF_COLOR, PF_LABEL, ddmm, num, short, vnd, vndK } from "../format";
 
 // Một sàn → màu của sàn; phân biệt vào/ra bằng độ đậm, rút tiền dùng xám trung tính.
 const series = (c: string) => [
@@ -26,6 +25,13 @@ const MAX_ROWS = 500;
 const money = (v: number) => <span className={v < 0 ? "neg" : ""}>{vnd(v)}</span>;
 const dt = (v: string) => new Date(v).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+// Tab Tổng: mỗi sàn 2 series (đậm = vào, nhạt = ra + rút), màu theo sàn
+const allSeries = (pfs: string[]) => pfs.flatMap((p) => [
+  { key: `in_${p}`, name: `${PF_LABEL[p]}: tiền vào`, fill: PF_COLOR[p], opacity: 1 },
+  { key: `out_${p}`, name: `${PF_LABEL[p]}: tiền ra + rút`, fill: PF_COLOR[p], opacity: 0.45 },
+]);
+const pfCell = (v: string) => PF_LABEL[v] ?? v;
+
 function Legend({ c }: { c: string }) {
   return (
     <div className="legend">
@@ -35,49 +41,47 @@ function Legend({ c }: { c: string }) {
 }
 
 export default function Wallet() {
-  const st = useApi<any>("/status");
-  const live = PLATFORMS.filter((p) => st.data?.sources?.[p] === "live");
-  const [picked, setPicked] = useState<string>("");
-  const pf = picked || (live.includes("shopee") ? "shopee" : live[0] ?? "shopee");
+  const live = useLivePlatforms();
+  const [pf, setPf] = useState("all");
+  const all = pf === "all";
   const extra = `&platform=${pf}`;
   const { range, setRange, q } = useRangeQuery<any>("/wallet", "30", extra);
   const flow = useRangeQuery<any>("/wallet", "30", extra);
   const bal = useRangeQuery<any>("/wallet", "90", extra);
   const [filter, setFilter] = useState("all");
   const C = PF_COLOR[pf], src = SOURCE[pf];
+  const pfs: string[] = q.data?.platforms ?? live;
+  const bars = all ? allSeries(pfs) : series(C);
   const d = q.data;
   const s = d?.summary;
   const tx = (d?.transactions ?? []).filter((t: any) => filter === "all" || t.kind === filter);
   return (
     <>
-      <div className="toolbar"><h2>Ví sàn</h2>
-        <div className="chips" role="tablist" aria-label="Sàn" style={{ flex: 1, margin: 0 }}>
-          {(live.length ? live : PLATFORMS).map((p) => (
-            <button key={p} type="button" role="tab" aria-selected={p === pf} className={p === pf ? "chip on" : "chip"} onClick={() => setPicked(p)}>{PF_LABEL[p]}</button>
-          ))}
-        </div><span className="muted">Giao dịch trong khoảng</span><DateRange value={range} onChange={setRange} /></div>
+      <div className="toolbar"><h2 style={{ flex: 1 }}>Ví sàn</h2><span className="muted">Giao dịch trong khoảng</span><DateRange value={range} onChange={setRange} /></div>
+      <PlatformTabs value={pf} onChange={setPf} platforms={live} />
       <Loading q={q} />
       {d && d.source !== "live" && <div className="notice">{PF_LABEL[pf]} chưa bật kết nối API (nguồn: {d.source}). Chỉ hiển thị giao dịch đã đồng bộ trước đó.</div>}
       {d && (
         <>
           <p className="muted" style={{ marginTop: 0 }}>
-            Số thật từ API {PF_LABEL[pf]} (<code>{src.api}</code>). {src.note}
+            {all ? <>Gộp ví {pfs.map((p) => PF_LABEL[p]).join(", ")} — số thật từ API từng sàn. Mỗi sàn một ví, chỉ Shopee trả số dư nên tab Tổng không cộng số dư.</>
+              : <>Số thật từ API {PF_LABEL[pf]} (<code>{src.api}</code>). {src.note}</>}
             {d.coverage.rows > 0 && <> Dữ liệu có từ {new Date(d.coverage.from).toLocaleDateString("vi-VN")} · {num(d.coverage.rows)} giao dịch.</>}
           </p>
           <div className="grid kpis">
             <Kpi label={`Tiền vào (${num(s.money_in.count)} GD)`} value={vndK(s.money_in.total)} title={vnd(s.money_in.total)} />
-            <Kpi label={`Tiền ra (${num(s.money_out.count)} GD)`} value={vndK(s.money_out.total)} title={vnd(s.money_out.total)} sub={src.out} />
+            <Kpi label={`Tiền ra (${num(s.money_out.count)} GD)`} value={vndK(s.money_out.total)} title={vnd(s.money_out.total)} sub={all ? "Phí, QC, điều chỉnh" : src.out} />
             <Kpi label={`Rút về ngân hàng (${num(s.withdrawal.count)} GD)`} value={vndK(s.withdrawal.total)} title={vnd(s.withdrawal.total)} />
             {s.has_balance ? <>
               <Kpi label="Số dư đầu kỳ" value={vndK(s.opening_balance)} title={vnd(s.opening_balance)} />
               <Kpi label="Số dư cuối kỳ" value={vndK(s.closing_balance)} title={vnd(s.closing_balance)} sub={<>Thay đổi {vnd(s.net)}</>} />
-            </> : <Kpi label="Chênh lệch vào − ra" value={vndK(s.net)} title={vnd(s.net)} sub="Sàn không trả số dư qua API" />}
+            </> : <Kpi label="Chênh lệch vào − ra" value={vndK(s.net)} title={vnd(s.net)} sub={all ? "Gộp các sàn, không gồm số dư" : "Sàn không trả số dư qua API"} />}
           </div>
           <div className="grid cols-2">
             <Card title="Tiền vào / ra theo ngày" sub="Trên 0 = tiền vào ví, dưới 0 = tiền ra" right={<DateRange compact value={flow.range} onChange={flow.setRange} />}>
               <Loading q={flow.q} />
               {flow.q.data && <>
-                <Legend c={C} />
+                {all ? <><PlatformLegend keys={pfs} /><p className="muted" style={{ margin: "-4px 0 8px", fontSize: 12 }}>Đậm = tiền vào · nhạt = tiền ra + rút</p></> : <Legend c={C} />}
                 <ResponsiveContainer width="100%" height={260}>
                   <BarChart data={flow.q.data.daily} stackOffset="sign" margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barCategoryGap="20%">
                     <CartesianGrid vertical={false} />
@@ -85,7 +89,7 @@ export default function Wallet() {
                     <YAxis tickFormatter={short} width={56} axisLine={false} tickLine={false} />
                     <ReferenceLine y={0} stroke="var(--axis)" />
                     <Tooltip content={<ChartTooltip fmt={vnd} labelFmt={ddmm} />} cursor={{ fill: "var(--grid)", opacity: 0.4 }} />
-                    {series(C).map((x) => (
+                    {bars.map((x) => (
                       <Bar isAnimationActive={false} key={x.key} dataKey={x.key} name={x.name} stackId="a" fill={x.fill} fillOpacity={x.opacity}
                         stroke="var(--surface)" strokeWidth={1} />
                     ))}
@@ -93,6 +97,16 @@ export default function Wallet() {
                 </ResponsiveContainer>
               </>}
             </Card>
+            {all ? <Card title="Theo sàn" sub="Trong khoảng đã chọn">
+              <Table<any> rows={d.by_platform} cols={[
+                { key: "platform", label: "Sàn", left: true, fmt: pfCell },
+                { key: "in", label: "Tiền vào", fmt: money },
+                { key: "out", label: "Tiền ra", fmt: money },
+                { key: "withdrawal", label: "Rút về NH", fmt: money },
+                { key: "net", label: "Chênh lệch", fmt: money },
+                { key: "count", label: "Số GD", fmt: num },
+              ]} />
+            </Card> :
             <Card title="Số dư ví cuối ngày" sub="Theo số dư API trả sau mỗi giao dịch" right={<DateRange compact value={bal.range} onChange={bal.setRange} />}>
               <Loading q={bal.q} />
               {bal.q.data && !bal.q.data.summary.has_balance && <p className="muted">{PF_LABEL[pf]} không cung cấp số dư ví qua API nên không vẽ được biểu đồ này.</p>}
@@ -107,10 +121,11 @@ export default function Wallet() {
                   </LineChart>
                 </ResponsiveContainer>
               )}
-            </Card>
+            </Card>}
           </div>
           <Card title="Theo loại giao dịch">
-            <Table rows={d.by_type} cols={[
+            <Table<any> rows={d.by_type} cols={[
+              ...(all ? [{ key: "platform", label: "Sàn", left: true, fmt: pfCell } as Col<any>] : []),
               { key: "label", label: "Loại", left: true },
               { key: "group", label: "Nhóm", left: true },
               { key: "kind", label: "Chiều", left: true, fmt: (v) => KIND[v] ?? v },
@@ -124,6 +139,7 @@ export default function Wallet() {
             </select>}>
             <Table<any> rows={tx.slice(0, MAX_ROWS)} cols={[
               { key: "created_at", label: "Thời gian", left: true, fmt: dt },
+              ...(all ? [{ key: "platform", label: "Sàn", left: true, fmt: pfCell } as Col<any>] : []),
               { key: "label", label: "Loại", left: true },
               { key: "group", label: "Nhóm", left: true },
               { key: "description", label: "Mô tả", left: true },

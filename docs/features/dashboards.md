@@ -11,16 +11,18 @@
 Bảng SKU: GMV, SL, LN, biên, tăng trưởng vs kỳ trước, huỷ/hoàn, nhãn **ABC**, nhóm **BCG**, GMV theo sàn. Sort/filter.
 
 ## Dòng tiền (`/cashflow`)
+Tab con: **Tổng** (mặc định) · từng sàn đã kết nối (`PlatformTabs`); tab sàn gọi `/api/cashflow?platform=<sàn>` (cùng `core.cashflow`, chỉ lọc đơn + settlement của sàn), áp cho cả 3 truy vấn của trang.
 Nhóm tiền: đã về ví / chờ đối soát / đang giao / mất do hoàn / GMV huỷ. Dự kiến tiền về theo ngày (độ trễ đối soát trung vị từng sàn). Đơn quá hạn chưa về (> trễ + `overdue_grace_days`). Đối soát lệch tiền (escrow vs thực nhận > `mismatch_tolerance_pct`).
 
 ## Ví sàn (`/wallet`)
-Chọn sàn (chỉ sàn `live`) → dòng tiền ví từ API thật, bảng `wallet_transactions`. KPI: tiền vào, tiền ra, rút/chuyển về ngân hàng, số dư đầu/cuối kỳ (chỉ Shopee; sàn khác hiện "Chênh lệch vào − ra" và ghi rõ không có số dư). Biểu đồ vào/ra theo ngày (trên/dưới trục 0, màu của sàn) và số dư cuối ngày (chỉ Shopee), mỗi biểu đồ có DateRange riêng. Bảng theo loại giao dịch và chi tiết (lọc theo chiều tiền, tối đa 500 dòng mới nhất). Mỗi sàn ghi tên API nguồn trên trang.
+Tab con: **Tổng** (mặc định) · từng sàn đã kết nối. Tab Tổng gộp giao dịch ví các sàn, **không có số dư** (mỗi sàn một ví, chỉ Shopee có số dư), biểu đồ vào/ra chồng theo sàn (đậm = vào, nhạt = ra + rút), bảng "Theo sàn" thay biểu đồ số dư, thêm cột Sàn ở các bảng. Tab sàn → dòng tiền ví từ API thật, bảng `wallet_transactions`. KPI: tiền vào, tiền ra, rút/chuyển về ngân hàng, số dư đầu/cuối kỳ (chỉ Shopee; sàn khác hiện "Chênh lệch vào − ra" và ghi rõ không có số dư). Biểu đồ vào/ra theo ngày (trên/dưới trục 0, màu của sàn) và số dư cuối ngày (chỉ Shopee), mỗi biểu đồ có DateRange riêng. Bảng theo loại giao dịch và chi tiết (lọc theo chiều tiền, tối đa 500 dòng mới nhất). Mỗi sàn ghi tên API nguồn trên trang.
 - Shopee: như Seller Center → Tài chính → Số dư → Dòng tiền (có nạp QC/Xu, điều chỉnh phí, rút tiền, số dư).
 - TikTok: `SETTLE` (tiền đối soát vào số dư, đã trừ phí) và `WITHDRAW` (rút về ngân hàng). Không có số dư, không có khoản trừ lẻ.
 - Lazada: từng dòng tiền hàng/phí (có `paid` / `Not Paid`) + mỗi kỳ payout là một dòng rút. Không có số dư theo giao dịch.
 Công thức: `docs/business/cashflow-pnl.md` → Ví sàn.
 
 ## Dòng tiền tổng (`/money`)
+Tab con: **Tổng** (mặc định) · từng sàn đã kết nối; tab sàn gọi `/api/money?platform=<sàn>` (chỉ sàn đó: KPI, bảng giai đoạn, biểu đồ, lịch sử, đơn chưa về ví; ẩn cột Tổng/Sàn và legend khi chỉ 1 sàn).
 Ảnh chụp tại lượt sync gần nhất: tiền của shop đang nằm ở sàn = **trong ví** + **trong luồng đơn chưa về ví**. KPI: tổng, trong ví, trong luồng đơn, từng sàn. Bảng giai đoạn × sàn (số tiền · số đơn; `~` = ước tính; hover xem cách tính). Biểu đồ tiền theo giai đoạn (bar ngang, chồng theo sàn) và tổng theo ngày từ `money_daily` (có DateRange; lưu từ 16/12/2026). Bảng đơn chưa về ví (lọc giai đoạn, lâu nhất trước, tối đa 500 dòng). Mục "Nguồn số liệu" ghi API/công thức từng sàn. Công thức: `docs/business/cashflow-pnl.md` → Dòng tiền tổng.
 
 ## Lời / Lỗ (`/pnl`)

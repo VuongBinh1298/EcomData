@@ -127,19 +127,19 @@ async def forecast(horizon: int = Query(30, ge=7, le=90), start: date | None = N
 
 
 @router.get("/cashflow")
-async def cashflow(r=Depends(R90)):
-    return await service.get_cashflow(*r)
+async def cashflow(r=Depends(R90), platform: Literal["all", "tiktok", "shopee", "lazada"] = "all"):
+    return await service.get_cashflow(*r, platform)
 
 
 @router.get("/wallet")
-async def wallet(r=Depends(R30), platform: Literal["tiktok", "shopee", "lazada"] = "shopee"):
+async def wallet(r=Depends(R30), platform: Literal["all", "tiktok", "shopee", "lazada"] = "all"):
     return await service.get_wallet(platform, *r)
 
 
 @router.get("/money")
-async def money(r=Depends(R90)):
+async def money(r=Depends(R90), platform: Literal["all", "tiktok", "shopee", "lazada"] = "all"):
     """Ảnh chụp tiền hiện tại (ví + luồng đơn); start/end chỉ áp cho lịch sử chốt theo ngày."""
-    return await service.get_money(*r)
+    return await service.get_money(*r, platform)
 
 
 @router.get("/pnl")

@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import DateRange from "../components/DateRange";
 import { useRangeQuery } from "../rangeQuery";
-import { Card, ChartTooltip, Kpi, Loading, PlatformLegend, Table } from "../components/ui";
+import { Card, ChartTooltip, Kpi, Loading, PlatformLegend, PlatformTabs, Table, useLivePlatforms } from "../components/ui";
 import { PF_COLOR, PF_LABEL, PLATFORMS, ddmm, num, short, vnd, vndK } from "../format";
 
 function Stacked({ data }: { data: any[] }) {
@@ -28,13 +29,17 @@ function Stacked({ data }: { data: any[] }) {
 const pfCell = (v: string) => PF_LABEL[v] ?? v;
 
 export default function Cashflow() {
-  const { range, setRange, q } = useRangeQuery<any>("/cashflow", "90");
-  const proj = useRangeQuery<any>("/cashflow", "90");
-  const act = useRangeQuery<any>("/cashflow", "30");
+  const live = useLivePlatforms();
+  const [pf, setPf] = useState("all");
+  const extra = `&platform=${pf}`;
+  const { range, setRange, q } = useRangeQuery<any>("/cashflow", "90", extra);
+  const proj = useRangeQuery<any>("/cashflow", "90", extra);
+  const act = useRangeQuery<any>("/cashflow", "30", extra);
   const d = q.data;
   return (
     <>
       <div className="toolbar"><h2 style={{ flex: 1 }}>Dòng tiền</h2><span className="muted">Đơn tạo trong khoảng</span><DateRange value={range} onChange={setRange} /></div>
+      <PlatformTabs value={pf} onChange={setPf} platforms={live} />
       <Loading q={q} />
       {d && (
         <>

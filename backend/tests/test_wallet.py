@@ -99,3 +99,17 @@ def test_report_without_balance_and_failed_rows():
     assert s["money_in"]["total"] == 500 and s["withdrawal"] == {"total": -400, "count": 1}  # FAILED không cộng
     assert s["has_balance"] is False and s["opening_balance"] is None and out["daily"][0]["balance"] is None
     assert len(out["transactions"]) == 3  # vẫn hiện trong chi tiết
+
+
+def test_report_all_platforms_drops_balance_and_splits_by_platform():
+    rows = [{**tx(1, "2026-12-01T03:00", "ESCROW_VERIFIED_ADD", "MONEY_IN", 100, 1_100), "platform": "shopee"},
+            {**tx(2, "2026-12-01T04:00", "SETTLE", "MONEY_IN", 50, None), "platform": "tiktok"},
+            {**tx(3, "2026-12-01T05:00", "WITHDRAW", "MONEY_OUT", -40, None), "platform": "tiktok"}]
+    out = wallet_report(rows, None, date(2026, 12, 1), date(2026, 12, 1), TZ, balance=False)
+    s = out["summary"]
+    assert s["has_balance"] is False and s["opening_balance"] is None and s["money_in"]["total"] == 150
+    d = out["daily"][0]
+    assert d["in_shopee"] == 100 and d["in_tiktok"] == 50 and d["out_tiktok"] == -40 and d["balance"] is None
+    bp = {b["platform"]: b for b in out["by_platform"]}
+    assert bp["tiktok"]["net"] == 10 and bp["shopee"]["in"] == 100
+    assert {t["platform"] for t in out["by_type"]} == {"shopee", "tiktok"} and out["transactions"][0]["platform"] == "tiktok"
