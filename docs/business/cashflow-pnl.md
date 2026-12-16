@@ -32,5 +32,18 @@ Nguồn: `wallet_transactions`, số tiền có dấu (tiền ra âm).
 - Ngày theo giờ `settings.timezone`. Không thay thế `settlements` / `core.cashflow` (vẫn chỉ tính theo đơn).
 - Đối chiếu 11/2026: TikTok `SETTLE` 234,7tr ≈ settlements theo đơn 235,8tr; Lazada dòng `paid` 7,42tr ≈ payout 7,67tr (lệch do kỳ trả trễ hơn ngày giao dịch).
 
+## Dòng tiền tổng (`analytics/money.py`, trang `/money`)
+Giai đoạn: `wallet` (trong ví/số dư sàn), `withdrawing` (lệnh rút chưa hoàn tất), và chưa về ví: `to_ship` (chờ lấy hàng/đóng gói), `shipping` (đang vận chuyển), `delivered` (đã giao, chờ hoàn tất/đối soát), `dispute` (trả hàng/hoàn tiền/tranh chấp), `other` (chưa khớp đơn).
+
+| Sàn | Trong ví | Chưa về ví |
+|---|---|---|
+| Shopee | `current_balance` giao dịch ví cuối | `payment/get_income_detail` income_status=2 (Pending), `estimated_escrow_amount` (sau phí); tổng = `get_income_overview.pending_amount` (đã khớp 16/12/2026: 11.428.344) |
+| TikTok | **công thức**: tổng `SETTLE` sau `WITHDRAW` gần nhất (API không có số dư; đã kiểm 7/7 tuần gần nhất: mỗi WITHDRAW = tổng SETTLE kể từ lần trước) | `finance/202507/orders/unsettled`, `est_settlement_amount` (ước tính của TikTok sau phí; có dòng âm do hoàn) |
+| Lazada | tổng dòng `Not Paid` trong `transaction/details` (đã ghi nhận, chờ kỳ trả) | **ước tính**: đơn 90 ngày chưa có giao dịch tài chính nào, trừ CANCELLED/UNPAID và trạng thái kết thúc (`shipped_back_success`, `returned`, …), số tiền = `escrow_amount` của đơn (trước phí) |
+
+- Giai đoạn của khoản chưa về ví (`stage_of`): lý do sàn trả thắng (có chữ RETURN/REFUND/Trả hàng/Hoàn tiền → `dispute`; TikTok `ORDER_DELIVERED_AND_AWAITING_SETTLEMENT` → `delivered`), sau đó theo trạng thái đơn chuẩn hoá (UNPAID/TO_SHIP → `to_ship`, SHIPPING → `shipping`, DELIVERED/COMPLETED → `delivered`, RETURNED hoặc raw có back/return → `dispute`); đơn chưa có trong DB: TikTok `WAITING_FOR_PACKAGE_DELIVERY` → `shipping`, còn lại `other`.
+- `withdrawing`: giao dịch rút (WITHDRAW*) chưa SUCCESS/COMPLETED, không FAILED. PAYOUT Lazada không tính (đã nằm trong Not Paid).
+- Mỗi lượt sync thay toàn bộ `pending_funds` của sàn; lỗi API → giữ ảnh chụp cũ, ghi `enrichment: pending: ...`. `money_daily` chốt tổng theo (ngày, sàn, giai đoạn) = giá trị lượt sync cuối ngày.
+
 ## P&L (`core.pnl`)
 GMV → − voucher shop = DT thuần → − giá vốn → − hoa hồng/thanh toán/dịch vụ → − ship → − mất do hoàn = LN trước ads → − ads = **LN ròng**. Gom theo `day|week|month` và theo sàn.

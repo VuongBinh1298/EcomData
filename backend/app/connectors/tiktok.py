@@ -59,6 +59,7 @@ class TikTokConnector(Connector):
     platform = "tiktok"
     source = "live"
     wallet_overlap_days = 7  # lệnh rút PROCESSING → SUCCESS sau vài ngày
+    pending_source = "api"
 
     def __init__(self, access_token: str | None = None):
         self.key = settings.tiktok_app_key
@@ -167,6 +168,21 @@ class TikTokConnector(Connector):
                 q["page_token"] = token
             d = await self._call("GET", "/finance/202309/withdrawals", q)
             out += [wallet_row(w) for w in d.get("withdrawals", []) if w.get("id")]
+            token = d.get("next_page_token", "")
+            if not token:
+                break
+        return out
+
+    async def fetch_pending(self) -> list[dict]:
+        """finance/202507/orders/unsettled: giao dịch đơn chưa đối soát, kèm est_settlement_amount và unsettled_reason."""
+        out, token = [], ""
+        while True:
+            q = {"page_size": 100, "sort_field": "order_create_time"}
+            if token:
+                q["page_token"] = token
+            d = await self._call("GET", "/finance/202507/orders/unsettled", q)
+            out += [{"ref_id": str(t["id"]), "order_id": str(t.get("order_id") or ""), "amount": _f(t.get("est_settlement_amount")),
+                     "api_status": t.get("unsettled_reason") or t.get("status") or ""} for t in d.get("transactions", []) if t.get("id")]
             token = d.get("next_page_token", "")
             if not token:
                 break

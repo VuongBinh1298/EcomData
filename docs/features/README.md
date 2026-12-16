@@ -9,6 +9,7 @@
 | `/products` | Hiệu suất sản phẩm | mọi user | `pages/Products.tsx` | `/api/products` | dashboards.md |
 | `/cashflow` | Dòng tiền | mọi user | `pages/Cashflow.tsx` | `/api/cashflow` | dashboards.md |
 | `/wallet` | Ví sàn (TikTok / Shopee / Lazada) | mọi user | `pages/Wallet.tsx` | `/api/wallet` | dashboards.md |
+| `/money` | Dòng tiền tổng | mọi user | `pages/Money.tsx` | `/api/money` | dashboards.md |
 | `/pnl` | Lời / Lỗ | mọi user | `pages/Pnl.tsx` | `/api/pnl` | dashboards.md |
 | `/ads` | Phân tích Ads | mọi user | `pages/Ads.tsx` | `/api/ads/channels`, `/api/ads/monitor` | dashboards.md |
 | `/customers` | Khách hàng (RFM) | mọi user | `pages/Customers.tsx` | `/api/customers/rfm` | dashboards.md |

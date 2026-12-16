@@ -14,7 +14,7 @@ from app.connectors.mock import CATALOG
 from app.connectors.registry import build_connector, source_of
 from app.db import SessionLocal
 from app.models import (AdSpend, Credential, Order, OrderItem, ProductCost, ProductSnapshot, Settlement, SyncLog,
-                        TrafficDaily, WalletTransaction)
+                        TrafficDaily, WalletTransaction, PendingFund, MoneyDaily)
 
 log = logging.getLogger(__name__)
 PLATFORMS = ("tiktok", "shopee", "lazada")
@@ -158,6 +158,12 @@ async def _sync_extras(session, platform: str, conn) -> str | None:
         await session.rollback()
         log.warning("enrichment %s/wallet failed: %s", platform, e)
         errors.append(f"wallet: {type(e).__name__}: {e}")
+    try:
+        await _sync_pending(session, platform, conn)
+    except Exception as e:
+        await session.rollback()
+        log.warning("enrichment %s/pending failed: %s", platform, e)
+        errors.append(f"pending: {type(e).__name__}: {e}")
     return "; ".join(errors) or None
 
 
@@ -176,6 +182,62 @@ async def _sync_wallet(session, platform: str, conn) -> int:
         stmt = stmt.on_conflict_do_update(index_elements=["platform", "transaction_id"],
                                           set_={c: getattr(stmt.excluded, c) for c in WALLET_COLS})
         await session.execute(stmt)
+    await session.commit()
+    return len(rows)
+
+
+PENDING_LOOKBACK = timedelta(days=90)
+# Lazada: trạng thái kết thúc, tiền không còn về (hàng đã hoàn về shop, huỷ, thất lạc đã xử lý)
+LAZADA_TERMINAL = ("shipped_back_success", "returned", "canceled", "package_scrapped")
+Q_ORDERS_PENDING = text("""
+    select o.order_id, o.status, o.raw_status, o.escrow_amount, o.created_at from orders o
+    where o.platform = :p and o.created_at >= :since and o.status not in ('CANCELLED', 'UNPAID')
+      and not (o.raw_status = any(:terminal))
+      and not exists (select 1 from settlements s where s.platform = o.platform and s.order_id = o.order_id)
+""")
+
+
+async def _sync_pending(session, platform: str, conn) -> int:
+    """Ảnh chụp tiền chưa về ví (pending_funds) + chốt tổng theo giai đoạn hôm nay (money_daily)."""
+    from app.analytics.money import stage_of, wallet_position
+
+    now = datetime.now(timezone.utc)
+    if conn.pending_source == "api":
+        raw = await conn.fetch_pending()
+        ids = list({r["order_id"] for r in raw if r["order_id"]})
+        info = {r.order_id: r for r in (await session.execute(
+            select(Order.order_id, Order.status, Order.raw_status, Order.created_at)
+            .where(Order.platform == platform, Order.order_id.in_(ids)))).all()} if ids else {}
+        rows = []
+        for r in raw:
+            o = info.get(r["order_id"])
+            rows.append({"ref_id": r["ref_id"], "order_id": r["order_id"], "amount": r["amount"], "api_status": r["api_status"][:128],
+                         "order_status": o.raw_status if o else "", "order_created_at": o.created_at if o else None,
+                         "stage": stage_of(r["api_status"], o.status if o else "", o.raw_status if o else ""), "estimated": False})
+    else:  # sàn không có API tiền chờ: ước tính từ đơn chưa có giao dịch tài chính nào
+        res = await session.execute(Q_ORDERS_PENDING, {"p": platform, "since": now - PENDING_LOOKBACK,
+                                                       "terminal": list(LAZADA_TERMINAL)})
+        rows = [{"ref_id": o.order_id, "order_id": o.order_id, "amount": o.escrow_amount, "api_status": "",
+                 "order_status": o.raw_status, "order_created_at": o.created_at,
+                 "stage": stage_of("", o.status, o.raw_status), "estimated": True} for o in res.all()]
+    await session.execute(delete(PendingFund).where(PendingFund.platform == platform))
+    for chunk in _chunks(rows, 2000):
+        await session.execute(insert(PendingFund).values([{"platform": platform, "fetched_at": now, **r} for r in chunk]))
+
+    wallet = [dict(r._mapping) for r in (await session.execute(
+        select(WalletTransaction.transaction_id, WalletTransaction.created_at, WalletTransaction.transaction_type,
+               WalletTransaction.status, WalletTransaction.amount, WalletTransaction.balance_after, WalletTransaction.order_id)
+        .where(WalletTransaction.platform == platform, WalletTransaction.created_at >= now - timedelta(days=60)))).all()]
+    totals: dict[str, list] = {}
+    for x in wallet_position(platform, wallet) + [{"stage": r["stage"], "amount": r["amount"], "items": 1} for r in rows]:
+        t = totals.setdefault(x["stage"], [0.0, 0])
+        t[0] += x["amount"]
+        t[1] += x["items"]
+    day = now.astimezone(settings.tz).date()
+    await session.execute(delete(MoneyDaily).where(MoneyDaily.day == day, MoneyDaily.platform == platform))
+    if totals:
+        await session.execute(insert(MoneyDaily).values([{"day": day, "platform": platform, "stage": k, "amount": round(v[0]),
+                                                           "items": v[1]} for k, v in totals.items()]))
     await session.commit()
     return len(rows)
 

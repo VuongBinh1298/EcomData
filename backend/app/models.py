@@ -1,6 +1,6 @@
 from datetime import date, datetime
 
-from sqlalchemy import JSON, BigInteger, Date, DateTime, Float, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Boolean, Date, DateTime, Float, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -80,6 +80,35 @@ class WalletTransaction(Base):
     balance_after: Mapped[float | None] = mapped_column(Float)          # current_balance sau giao dịch
     order_id: Mapped[str] = mapped_column(String(64), default="")
     description: Mapped[str] = mapped_column(String(255), default="")
+
+
+class PendingFund(Base):
+    """Ảnh chụp tiền đang nằm trong luồng đơn, chưa về ví (thay toàn bộ theo sàn mỗi lượt sync)."""
+
+    __tablename__ = "pending_funds"
+    __table_args__ = (Index("ix_pending_platform", "platform"),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    platform: Mapped[str] = mapped_column(String(16))
+    ref_id: Mapped[str] = mapped_column(String(64))                     # id giao dịch của sàn hoặc order_id
+    order_id: Mapped[str] = mapped_column(String(64), default="")
+    stage: Mapped[str] = mapped_column(String(16))                      # to_ship / shipping / delivered / dispute / other
+    amount: Mapped[float] = mapped_column(Float, default=0)
+    api_status: Mapped[str] = mapped_column(String(128), default="")    # trạng thái / lý do sàn trả
+    order_status: Mapped[str] = mapped_column(String(48), default="")
+    order_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    estimated: Mapped[bool] = mapped_column(Boolean, default=False)     # True = tự ước tính từ đơn (không phải số sàn trả)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class MoneyDaily(Base):
+    """Tổng tiền theo giai đoạn, chốt mỗi ngày (giá trị lượt sync cuối ngày) để xem xu hướng."""
+
+    __tablename__ = "money_daily"
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    platform: Mapped[str] = mapped_column(String(16), primary_key=True)
+    stage: Mapped[str] = mapped_column(String(16), primary_key=True)
+    amount: Mapped[float] = mapped_column(Float, default=0)
+    items: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class ProductCost(Base):

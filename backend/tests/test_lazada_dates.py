@@ -23,3 +23,11 @@ def test_empty_and_bad():
     assert _dt("") is None and _dt(None) is None
     with pytest.raises(ValueError):
         _dt("not a date")
+
+
+def test_lazada_shipped_back_variants_are_returned():
+    from app.connectors.lazada import map_status
+    assert map_status("shipped_back_success") == "RETURNED"
+    assert map_status("shipped_back_failed") == "RETURNED"
+    assert map_status("shipped_back") == "RETURNED"
+    assert map_status("shipped") == "SHIPPING" and map_status("ready_to_ship") == "TO_SHIP"

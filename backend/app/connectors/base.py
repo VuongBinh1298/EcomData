@@ -50,7 +50,8 @@ class NormSettlement:
 class Connector(ABC):
     platform: str
     source: str  # mock | live
-    wallet_overlap_days: int = 2  # lượt sync ví lấy lại N ngày gần nhất để cập nhật trạng thái giao dịch
+    wallet_overlap_days: int = 2
+    pending_source: str = "orders"  # "api" = sàn có API tiền chưa giải ngân (fetch_pending); "orders" = ước tính từ đơn  # lượt sync ví lấy lại N ngày gần nhất để cập nhật trạng thái giao dịch
 
     @abstractmethod
     async def fetch_orders(self, since: datetime, until: datetime) -> list[NormOrder]:
@@ -76,6 +77,10 @@ class Connector(ABC):
     async def fetch_wallet(self, since: datetime, until: datetime) -> list[dict]:
         """Every wallet transaction in [since, until): {transaction_id, created_at, transaction_type, tab_type,
         money_flow, status, amount (signed), balance_after, order_id, description}."""
+        return []
+
+    async def fetch_pending(self) -> list[dict]:
+        """Tiền chưa về ví, theo sàn: {ref_id, order_id, amount, api_status} (chỉ khi pending_source = "api")."""
         return []
 
     async def aclose(self) -> None:

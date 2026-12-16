@@ -20,6 +20,9 @@ Chọn sàn (chỉ sàn `live`) → dòng tiền ví từ API thật, bảng `wa
 - Lazada: từng dòng tiền hàng/phí (có `paid` / `Not Paid`) + mỗi kỳ payout là một dòng rút. Không có số dư theo giao dịch.
 Công thức: `docs/business/cashflow-pnl.md` → Ví sàn.
 
+## Dòng tiền tổng (`/money`)
+Ảnh chụp tại lượt sync gần nhất: tiền của shop đang nằm ở sàn = **trong ví** + **trong luồng đơn chưa về ví**. KPI: tổng, trong ví, trong luồng đơn, từng sàn. Bảng giai đoạn × sàn (số tiền · số đơn; `~` = ước tính; hover xem cách tính). Biểu đồ tiền theo giai đoạn (bar ngang, chồng theo sàn) và tổng theo ngày từ `money_daily` (có DateRange; lưu từ 16/12/2026). Bảng đơn chưa về ví (lọc giai đoạn, lâu nhất trước, tối đa 500 dòng). Mục "Nguồn số liệu" ghi API/công thức từng sàn. Công thức: `docs/business/cashflow-pnl.md` → Dòng tiền tổng.
+
 ## Lời / Lỗ (`/pnl`)
 Theo ngày/tuần/tháng & theo sàn: GMV → voucher shop → DT thuần → giá vốn → phí sàn (hoa hồng, thanh toán, dịch vụ) → ship → mất do hoàn → ads → LN ròng.
 

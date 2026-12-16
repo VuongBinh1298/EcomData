@@ -6,6 +6,8 @@
 | order_items | platform + order_id + line | sku, name, quantity, unit_price |
 | settlements | platform + order_id (+ txn) | amount, settled_at |
 | wallet_transactions | platform + transaction_id | created_at, transaction_type, tab_type (nhóm tab Seller Center), money_flow, status, amount (có dấu), balance_after, order_id, description. Mọi giao dịch ví 3 sàn (rút tiền, nạp QC, phí, payout Lazada). transaction_id: Shopee/TikTok = id API; Lazada = `transaction_number:fee_type` hoặc `payout:<statement_number>`. balance_after chỉ Shopee |
+| pending_funds | id (thay toàn bộ theo sàn mỗi sync) | platform, ref_id, order_id, stage, amount, api_status, order_status, order_created_at, estimated, fetched_at — tiền chưa về ví |
+| money_daily | day + platform + stage | amount, items — chốt Dòng tiền tổng theo ngày |
 | product_costs | sku (= barcode) | cost_price |
 | product_cost_alias | alias_sku (mã cũ trước tháng 12) | sku (barcode) |
 | ad_spend | day + platform | amount, attributed_gmv, impressions, clicks, source (manual / api / mock / import) |

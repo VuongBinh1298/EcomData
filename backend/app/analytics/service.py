@@ -352,3 +352,36 @@ async def get_wallet(platform: str, start: date, end: date):
         out["coverage"] = {"from": span[0], "to": span[1], "rows": span[2]}
         return out
     return await cached(_k("wallet", platform, start, end), run)
+
+
+async def get_money(start: date, end: date):
+    """Dòng tiền tổng (ảnh chụp hiện tại) + lịch sử chốt theo ngày. Chỉ sàn đã kết nối (live)."""
+    from app.analytics.money import money_overview, wallet_position
+
+    plats = connected_platforms()
+
+    async def run():
+        now = _now()
+        async with SessionLocal() as s:
+            pending = [dict(r._mapping) for r in (await s.execute(text(
+                "select platform, order_id, stage, amount, api_status, order_status, order_created_at, estimated "
+                "from pending_funds where platform = any(:p)"), {"p": list(plats)})).all()]
+            fetched = {r[0]: r[1] for r in (await s.execute(text(
+                "select platform, max(fetched_at) from pending_funds group by 1"))).all()}
+            wallet = [dict(r._mapping) for r in (await s.execute(text(
+                "select platform, transaction_id, created_at, transaction_type, status, amount, balance_after, order_id "
+                "from wallet_transactions where platform = any(:p) and created_at >= :a"),
+                {"p": list(plats), "a": now - timedelta(days=60)})).all()]
+            hist = [dict(r._mapping) for r in (await s.execute(text(
+                "select day, platform, stage, amount from money_daily where platform = any(:p) and day between :a and :b order by day"),
+                {"p": list(plats), "a": start, "b": end})).all()]
+        positions = {p: wallet_position(p, [w for w in wallet if w["platform"] == p]) for p in plats}
+        out = await asyncio.to_thread(money_overview, plats, positions, pending, fetched, now)
+        days: dict = {}
+        for h in hist:
+            d = days.setdefault(h["day"].isoformat(), {"day": h["day"].isoformat()})
+            d[h["platform"]] = d.get(h["platform"], 0) + h["amount"]
+        out["history"] = list(days.values())
+        out["platforms"] = list(plats)
+        return out
+    return await cached(_k("money", *plats, start, end), run)

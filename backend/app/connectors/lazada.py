@@ -19,7 +19,15 @@ STATUS_MAP = {
     "unpaid": "UNPAID", "pending": "TO_SHIP", "packed": "TO_SHIP", "ready_to_ship": "TO_SHIP",
     "repacked": "TO_SHIP", "shipped": "SHIPPING", "delivered": "DELIVERED", "confirmed": "COMPLETED",
     "canceled": "CANCELLED", "failed": "CANCELLED", "returned": "RETURNED", "shipped_back": "RETURNED",
+    "shipped_back_success": "RETURNED", "shipped_back_failed": "RETURNED",
 }
+
+
+def map_status(raw: str) -> str:
+    """Lazada status → trạng thái chuẩn. Mọi biến thể hoàn hàng (shipped_back_*) là RETURNED, không phải chờ giao."""
+    if raw.startswith("shipped_back"):
+        return "RETURNED"
+    return STATUS_MAP.get(raw, "TO_SHIP")
 FEE_COMMISSION = ("Commission",)
 FEE_TRANSACTION = ("Payment Fee",)
 FINANCE_PAGE = 500  # max limit của /finance/transaction/details/get
@@ -139,7 +147,7 @@ class LazadaConnector(Connector):
                 gross = sum(x.unit_price for x in items)
                 seller_disc = float(o.get("voucher_seller", 0) or 0)
                 out.append(NormOrder(
-                    platform="lazada", order_id=oid, status=STATUS_MAP.get(raw, "TO_SHIP"), raw_status=raw,
+                    platform="lazada", order_id=oid, status=map_status(raw), raw_status=raw,
                     created_at=_dt(o["created_at"]), updated_at=_dt(o["updated_at"]),
                     buyer_id=str(o.get("customer_first_name", "")) or None,
                     gross_amount=gross, seller_discount=seller_disc,

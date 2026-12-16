@@ -26,6 +26,9 @@ async def init_db() -> None:
             "ALTER TABLE ad_spend ADD COLUMN IF NOT EXISTS source varchar(16) NOT NULL DEFAULT 'manual'",
             "ALTER TABLE ad_spend ADD COLUMN IF NOT EXISTS gmvmax_cost double precision",
             "ALTER TABLE orders ADD COLUMN IF NOT EXISTS buyer_shipping_fee double precision NOT NULL DEFAULT 0",
+            # sửa dữ liệu (idempotent): Lazada shipped_back_* từng bị chuẩn hoá nhầm thành TO_SHIP
+            "UPDATE orders SET status = 'RETURNED' WHERE platform = 'lazada' AND raw_status LIKE 'shipped\\_back%' "
+            "AND status <> 'RETURNED'",
         ):
             await conn.execute(text(ddl))
 

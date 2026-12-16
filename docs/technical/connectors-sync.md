@@ -1,7 +1,7 @@
 # Connector & sync
 
 ## Interface (`connectors/base.py`)
-`fetch_orders(since) -> list[NormOrder]`, `fetch_settlements(since) -> list[NormSettlement]`, `refresh_token()`; tuỳ chọn (mặc định `[]`): `fetch_traffic(start,end)`, `fetch_products()`, `fetch_ads(start,end)`, `fetch_wallet(since,until)` (giao dịch ví: Shopee wallet, TikTok withdrawals, Lazada finance transactions + payout); `wallet_overlap_days` (Shopee 2, TikTok 7, Lazada 14) = số ngày lấy lại để cập nhật trạng thái.
+`fetch_orders(since) -> list[NormOrder]`, `fetch_settlements(since) -> list[NormSettlement]`, `refresh_token()`; tuỳ chọn (mặc định `[]`): `fetch_traffic(start,end)`, `fetch_products()`, `fetch_ads(start,end)`, `fetch_wallet(since,until)` (giao dịch ví: Shopee wallet, TikTok withdrawals, Lazada finance transactions + payout); `fetch_pending()` + `pending_source` (`api`: Shopee income_detail Pending, TikTok orders/unsettled; `orders`: ước tính từ đơn, Lazada); `wallet_overlap_days` (Shopee 2, TikTok 7, Lazada 14) = số ngày lấy lại để cập nhật trạng thái.
 Chọn nguồn từng sàn: `{TIKTOK,SHOPEE,LAZADA}_SOURCE = mock | live | off` (`registry.get()`; `registry.reset()` khi đổi key).
 
 Trạng thái 2026-12-10: TikTok = `live` (production, shop thật đã uỷ quyền). Shopee, Lazada = `off` cho tới khi có API thật. Sandbox và mock không được dùng để tính số liệu; dữ liệu sandbox/mock cũ đã xoá khỏi DB.
@@ -21,7 +21,7 @@ Test vector ký: `tests/test_signing.py` — sửa hàm sign phải giữ test p
 
 ## Pipeline (`sync.py`)
 1. `sync_platform(p, since=None)`: watermark = `window_to` của lần sync `ok` gần nhất − 5 phút (lần đầu live: `history_days`). Với source `live`, chỉ tính các lần sync bắt đầu **sau** `authorized_at` của credential (lần sync sandbox/mock trước đó không được che lịch sử thật). `since` truyền tay = backfill. Upsert `ON CONFLICT (platform, order_id)`. Ghi `sync_logs`.
-2. `_sync_extras`: traffic 4 ngày gần nhất (lần đầu 120 ngày) → `traffic_daily`; sản phẩm → `product_snapshot`; ads → `ad_spend` (chỉ ghi đè `api|mock`). Ví (`_sync_wallet`) → `wallet_transactions`, từ giao dịch mới nhất đã lưu − `wallet_overlap_days` (lần đầu `history_days`), upsert theo `(platform, transaction_id)`. Lỗi → `entry.error = "enrichment: ..."`, không fail.
+2. `_sync_extras`: traffic 4 ngày gần nhất (lần đầu 120 ngày) → `traffic_daily`; sản phẩm → `product_snapshot`; ads → `ad_spend` (chỉ ghi đè `api|mock`). Ví (`_sync_wallet`) → `wallet_transactions`, từ giao dịch mới nhất đã lưu − `wallet_overlap_days` (lần đầu `history_days`), upsert theo `(platform, transaction_id)`. Sau đó `_sync_pending` → thay `pending_funds` của sàn + chốt `money_daily` hôm nay. Lỗi → `entry.error = "enrichment: ..."`, không fail.
 3. `tiktok_ads.sync()` nếu `enabled()`; marker `_tiktok_ads_sync` chặn < 6h.
 4. `cache.bump_version()` → `warm_cache()`.
 Token live: `_live_token` đọc/refresh trong bảng `credentials`.

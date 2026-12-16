@@ -136,6 +136,12 @@ async def wallet(r=Depends(R30), platform: Literal["tiktok", "shopee", "lazada"]
     return await service.get_wallet(platform, *r)
 
 
+@router.get("/money")
+async def money(r=Depends(R90)):
+    """Ảnh chụp tiền hiện tại (ví + luồng đơn); start/end chỉ áp cho lịch sử chốt theo ngày."""
+    return await service.get_money(*r)
+
+
 @router.get("/pnl")
 async def pnl(r=Depends(R90), period: Literal["day", "week", "month"] = "week"):
     return await service.get_pnl(*r, period)

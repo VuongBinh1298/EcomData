@@ -45,6 +45,7 @@ def wallet_row(t: dict) -> dict:
 class ShopeeConnector(Connector):
     platform = "shopee"
     source = "live"
+    pending_source = "api"
 
     def __init__(self, access_token: str | None = None):
         self.pid = settings.shopee_partner_id
@@ -170,6 +171,19 @@ class ShopeeConnector(Connector):
     async def fetch_wallet(self, since: datetime, until: datetime) -> list[dict]:
         return [wallet_row(t) for t in await self._wallet_list(since, until) if t.get("transaction_id")]
 
+
+    async def fetch_pending(self) -> list[dict]:
+        """get_income_detail income_status=2 (Pending): đơn chưa giải ngân; tổng = get_income_overview.pending_amount."""
+        out, cursor = [], ""
+        while True:
+            r = await self._get("/api/v2/payment/get_income_detail", {"income_status": 2, "page_size": 100, "cursor": cursor})
+            out += [{"ref_id": x["order_sn"], "order_id": x["order_sn"], "amount": float(x.get("estimated_escrow_amount") or 0),
+                     "api_status": x.get("status") or ""} for x in r.get("list", []) if x.get("order_sn")]
+            nxt = r.get("next_cursor") or ""
+            if not r.get("more") or not nxt or nxt == cursor:
+                break
+            cursor = nxt
+        return out
 
     # ---- enrichment: Ads API daily performance + listing snapshot (unverified against production) ----
     async def fetch_ads(self, start: date, end: date) -> list[dict]:
