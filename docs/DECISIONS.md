@@ -46,3 +46,4 @@
 | 2026-12-11 | Tự động deploy bằng systemd timer kéo `origin/main` mỗi phút (`deploy/auto-deploy.sh`), có test + rollback | Không cần cấu hình webhook/secret trên GitHub; cập nhật lên server ≤ 2 phút sau push |
 | 2026-12-16 | nginx: `/?…&shop_id=…` → 302 `/oauth/shopee/callback` | Uỷ quyền từ Shopee Console redirect về trang chủ (SPA bỏ qua `code`) nên chưa từng lấy được access/refresh token |
 | 2026-12-16 | Shopee `fetch_settlements` chia cửa sổ 14 ngày | `get_wallet_transaction_list` từ chối khoảng ≥15 ngày → lượt sync đầu (backfill 180 ngày) lỗi và bỏ toàn bộ đơn đã lấy |
+| 2026-12-16 | Shopee `fetch_ads` chia cửa sổ 28 ngày | `get_all_cpc_ads_daily_performance` từ chối khoảng > 1 tháng (enrichment ads lỗi) |

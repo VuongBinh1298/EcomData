@@ -77,3 +77,28 @@ def test_settlements_split_into_short_windows():
     assert len(seen) == 13 and len(out) == 13
     assert all(b - a <= WALLET_WINDOW.total_seconds() for a, b in seen)
     assert seen[0][0] == int((until - timedelta(days=180)).timestamp()) and seen[-1][1] == int(until.timestamp())
+
+
+def test_ads_split_into_month_windows():
+    import asyncio
+    from datetime import date, datetime
+
+    import httpx
+
+    from app.connectors.shopee import ADS_WINDOW_DAYS, ShopeeConnector
+
+    seen = []
+
+    def handler(r):
+        a = datetime.strptime(r.url.params["start_date"], "%d-%m-%Y").date()
+        b = datetime.strptime(r.url.params["end_date"], "%d-%m-%Y").date()
+        seen.append((a, b))
+        return httpx.Response(200, json={"error": "", "response": [{"date": r.url.params["start_date"], "expense": 1}]})
+
+    c = ShopeeConnector(access_token="t")
+    c.client = httpx.AsyncClient(base_url="https://x", transport=httpx.MockTransport(handler))
+    out = asyncio.run(c.fetch_ads(date(2026, 8, 18), date(2026, 12, 16)))
+    assert seen[0][0] == date(2026, 8, 18) and seen[-1][1] == date(2026, 12, 16)
+    assert all((b - a).days < ADS_WINDOW_DAYS for a, b in seen)
+    assert all((n[0] - p[1]).days == 1 for p, n in zip(seen, seen[1:]))  # liền mạch, không trùng ngày
+    assert len(out) == len(seen)

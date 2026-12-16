@@ -19,6 +19,7 @@ STATUS_MAP = {
     "IN_CANCEL": "CANCELLED", "CANCELLED": "CANCELLED", "TO_RETURN": "RETURNED",
 }
 MAX_WINDOW = timedelta(days=15)  # API limit for get_order_list
+ADS_WINDOW_DAYS = 28  # get_all_cpc_ads_daily_performance: tối đa 1 tháng
 WALLET_WINDOW = timedelta(days=14)  # get_wallet_transaction_list: khoảng phải < 15 ngày
 
 
@@ -156,12 +157,17 @@ class ShopeeConnector(Connector):
 
     # ---- enrichment: Ads API daily performance + listing snapshot (unverified against production) ----
     async def fetch_ads(self, start: date, end: date) -> list[dict]:
-        r = await self._get("/api/v2/ads/get_all_cpc_ads_daily_performance",
-                            {"start_date": start.strftime("%d-%m-%Y"), "end_date": end.strftime("%d-%m-%Y")})
-        rows = r if isinstance(r, list) else r.get("daily_performance", r.get("list", []))
-        return [{"day": datetime.strptime(x["date"], "%d-%m-%Y").date(), "amount": float(x.get("expense", 0)),
-                 "attributed_gmv": float(x.get("broad_gmv", 0)), "impressions": float(x.get("impression", 0)),
-                 "clicks": float(x.get("clicks", 0))} for x in rows]
+        out, a = [], start
+        while a <= end:  # API: khoảng ngày tối đa 1 tháng
+            b = min(a + timedelta(days=ADS_WINDOW_DAYS - 1), end)
+            r = await self._get("/api/v2/ads/get_all_cpc_ads_daily_performance",
+                                {"start_date": a.strftime("%d-%m-%Y"), "end_date": b.strftime("%d-%m-%Y")})
+            rows = r if isinstance(r, list) else r.get("daily_performance", r.get("list", []))
+            out += [{"day": datetime.strptime(x["date"], "%d-%m-%Y").date(), "amount": float(x.get("expense", 0)),
+                     "attributed_gmv": float(x.get("broad_gmv", 0)), "impressions": float(x.get("impression", 0)),
+                     "clicks": float(x.get("clicks", 0))} for x in rows]
+            a = b + timedelta(days=1)
+        return out
 
     async def fetch_products(self) -> list[dict]:
         ids, offset = [], 0
