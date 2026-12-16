@@ -21,3 +21,34 @@ def test_auth_url_signed(monkeypatch):
     q = {k: v[0] for k, v in parse_qs(u.query).items()}
     assert u.path == sp.AUTH_PATH and q["redirect"].endswith("/oauth/shopee/callback")
     assert q["sign"] == sign("secret", 123, sp.AUTH_PATH, int(q["timestamp"]))
+
+
+def test_get_unwraps_response_or_top_level():
+    import asyncio
+
+    import httpx
+
+    from app.connectors.shopee import ShopeeConnector
+
+    bodies = {"/wrapped": {"error": "", "response": {"order_list": []}},
+              "/flat": {"error": "", "shop_name": "Oh Smile", "region": "VN"}}
+    c = ShopeeConnector(access_token="t")
+    c.client = httpx.AsyncClient(base_url="https://x",
+                                 transport=httpx.MockTransport(lambda r: httpx.Response(200, json=bodies[r.url.path])))
+    assert asyncio.run(c._get("/wrapped", {})) == {"order_list": []}
+    assert asyncio.run(c._get("/flat", {}))["shop_name"] == "Oh Smile"
+
+
+def test_refresh_error_is_explicit():
+    import asyncio
+
+    import httpx
+    import pytest
+
+    from app.connectors.shopee import ShopeeConnector
+
+    c = ShopeeConnector(access_token="t")
+    c.client = httpx.AsyncClient(base_url="https://x", transport=httpx.MockTransport(
+        lambda r: httpx.Response(200, json={"error": "error_auth", "message": "Invalid refresh_token"})))
+    with pytest.raises(RuntimeError, match="uỷ quyền lại"):
+        asyncio.run(c.refresh("bad"))

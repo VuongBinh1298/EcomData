@@ -34,6 +34,7 @@ Connector mới kế thừa base, map trạng thái về bộ chuẩn, test ký 
 
 ## Shopee: kết nối shop (2026-12-11)
 - Shopee Console → App: **Redirect URL Domain** = `https://smilenutsdata.com`; **Live Push URL** = `https://smilenutsdata.com/api/shopee/push` (trả 200 body rỗng; chữ ký `HMAC-SHA256(partner_key, url|body)` chỉ được ghi log).
+- Uỷ quyền Shopee: nên bấm **Kết nối** trong app (`/oauth/shopee/start`, redirect = `/oauth/shopee/callback`). Nếu uỷ quyền từ nút *Authorize* trong Shopee Console, Shopee trả về trang chủ `/?code=…&shop_id=…`; nginx (`location = /`) tự 302 sang `/oauth/shopee/callback` để đổi code (code sống 10 phút, dùng 1 lần; cần đang đăng nhập admin).
 - Nhập Partner ID + Partner Key ở Cấu hình → admin mở `https://smilenutsdata.com/oauth/shopee/start` → đăng nhập shop Shopee → callback đổi `code` lấy token, lưu `credentials.shopee` (`extra.shop_id`, `shop_name`, `authorized_at`).
 - Trạng thái: `GET /api/admin/oauth/shopee/status`. Sau đó đặt `SHOPEE_SOURCE=live`.
 

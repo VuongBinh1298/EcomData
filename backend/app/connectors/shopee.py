@@ -53,7 +53,8 @@ class ShopeeConnector(Connector):
         data = resp.json()
         if data.get("error"):
             raise RuntimeError(f"Shopee {path}: {data.get('error')} {data.get('message')}")
-        return data.get("response", {})
+        # vài endpoint (vd. shop/get_shop_info) trả dữ liệu ở top-level, không bọc trong "response"
+        return data["response"] if "response" in data else data
 
     async def refresh(self, refresh_token: str) -> dict:
         path = "/api/v2/auth/access_token/get"
@@ -64,6 +65,9 @@ class ShopeeConnector(Connector):
             json={"refresh_token": refresh_token, "partner_id": self.pid, "shop_id": self.shop_id},
         )
         data = resp.json()
+        if data.get("error") or not data.get("access_token"):
+            raise RuntimeError(f"Shopee refresh token: {data.get('error')} {data.get('message')} "
+                               "(cần uỷ quyền lại shop)")
         self.token = data["access_token"]
         return {"access_token": data["access_token"], "refresh_token": data["refresh_token"],
                 "expires_in": data.get("expire_in", 14400)}
