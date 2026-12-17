@@ -157,7 +157,7 @@ export default function Overview() {
       <div className="dash-grid">
         {pf === "all" && <Hero label={h ? `GMV tháng ${h.month.slice(5)} vs kế hoạch` : "GMV vs kế hoạch"} value={h ? pct(h.overall.pct_to_date) : "–"}
           status={h?.overall.status ?? "na"} statusText={h ? (h.overall.gap >= 0 ? "Vượt tiến độ" : "Chậm tiến độ") : undefined}
-          sub={h ? <>Đạt {vndK(h.overall.actual)} / {vndK(h.overall.target_to_date)} luỹ kế · cần {vndK(h.overall.need_per_day)}/ngày · <Link to="/health">Chi tiết →</Link></>
+          sub={h ? <>Đạt {vndK(h.overall.actual)} / {vndK(h.overall.target_to_date)} luỹ kế · cần {vndK(h.overall.need_per_day)}/ngày </>
             : <span>Chưa có kế hoạch tháng này</span>} />}
         <Hero label="Tiền chờ về ví" value={cs ? vndK(pending) : "–"} title={cs ? vnd(pending) : ""} status={cashSt}
           statusText={cs ? (cs.overdue.amount > 0 ? `Quá hạn ${vndK(cs.overdue.amount)}` : "Không quá hạn") : undefined}

@@ -4,10 +4,8 @@ import { useAuth } from "./auth";
 import { SNAP_DATE, STATIC } from "./static";
 import Login from "./pages/Login";
 import Overview from "./pages/Overview";
-import Health from "./pages/Health";
 import Cashflow from "./pages/Cashflow";
 import Wallet from "./pages/Wallet";
-import Money from "./pages/Money";
 import Pnl from "./pages/Pnl";
 import Customers from "./pages/Customers";
 import Inputs from "./pages/Inputs";
@@ -16,8 +14,8 @@ import AdminSettings from "./pages/admin/Settings";
 import AdminUsers from "./pages/admin/Users";
 
 const MAIN = [
-  ["/", "Tổng quan"], ["/health", "Health vs kế hoạch"],
-  ["/cashflow", "Dòng tiền"], ["/wallet", "Ví sàn"], ["/money", "Dòng tiền tổng"], ["/pnl", "Lời / Lỗ"], ["/customers", "Khách hàng (RFM)"], ["/inputs", "Giá vốn & Ads"],
+  ["/", "Tổng quan"],
+  ["/cashflow", "Dòng tiền"], ["/wallet", "Ví sàn"], ["/pnl", "Lời / Lỗ"], ["/customers", "Khách hàng (RFM)"], ["/inputs", "Giá vốn & Ads"],
 ];
 const ADMIN = [["/admin/settings", "Cấu hình & API key"], ["/admin/users", "Quản lý user"]];
 
@@ -62,10 +60,8 @@ export default function App() {
           Dùng được các khoảng chọn nhanh; nhập liệu, đồng bộ và quản trị chỉ có trên app tại sale-analyze.local.</div>}
         <Routes>
           <Route path="/" element={<Overview />} />
-          <Route path="/health" element={<Health />} />
           <Route path="/cashflow" element={<Cashflow />} />
           <Route path="/wallet" element={<Wallet />} />
-          <Route path="/money" element={<Money />} />
           <Route path="/pnl" element={<Pnl />} />
           <Route path="/customers" element={<Customers />} />
           <Route path="/inputs" element={<Inputs />} />

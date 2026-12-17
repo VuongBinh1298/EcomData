@@ -1,4 +1,6 @@
-# Health vs kế hoạch (`/health`)
+# Health vs kế hoạch
+> Tab `/health` đã gỡ (2026-12-17). Logic vẫn dùng cho thẻ Hero "GMV vs kế hoạch" trên Tổng quan (`/api/health-check`).
+
 Mục đích: biết **ngay** tháng này đang tốt/xấu so với Masterfile (Google Sheet "Masterfile Tháng 12 - Kịch bản 600tr").
 
 - Chọn tháng (`/api/health-check/months`). Plan lấy từ bảng `target_plans`, seed từ `data/plan_YYYY-MM.json` lúc khởi động nếu chưa có.

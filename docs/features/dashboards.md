@@ -3,7 +3,7 @@
 ## Tổng quan (`/`)
 Thanh chip **Tổng · TikTok · Shopee · Lazada** ở đầu trang: chọn Tổng là số toàn shop; chọn một sàn thì các số headline, ads, đơn, phễu, bảng và gợi ý chỉ lấy đơn/ads/traffic của sàn đó (`?platform=`). Sàn chưa `live` (chưa kết nối API) bị khoá và ghi chú "chưa kết nối". Hero kế hoạch chỉ hiện ở chế độ Tổng (kế hoạch là của cả shop); thẻ tiền về ví theo sàn (`/cashflow?platform=`). Biểu đồ GMV theo sàn luôn hiện đủ các sàn.
 Bố cục theo mẫu PDF "E-commerce dashboard"; màu và token giữ nguyên của app (`PF_COLOR`, nền sáng/tối theo hệ thống). Chỉ hiện phần tính được từ dữ liệu thật; phần thiếu dữ liệu (ví dụ không có traffic, không có clicks) bị bỏ, cột không có dữ liệu trong bảng cũng bị bỏ.
-1. **Kế hoạch & tiền về ví**: thẻ Hero GMV vs kế hoạch (`/health-check`) và Tiền chờ về ví (`/cashflow`).
+1. **Kế hoạch & tiền về ví**: thẻ Hero GMV vs kế hoạch (`/health-check`, link "Chi tiết" đã gỡ cùng tab Health) và Tiền chờ về ví (`/cashflow`).
 2. **Sales** (GMV, sparkline theo ngày; footer: tỷ lệ chuyển đổi, visitors, AOV) · **ROI** (ROAS tổng, sparkline ROAS theo ngày; footer: lợi nhuận ròng, Blended CAC, Blended ACOS).
 3. **Store** (khách, đơn, khách mới; donut + bảng khách mới/quay lại) · **Ad spend** (tổng ads, donut theo sàn, bảng theo sàn: chi tiêu, % Δ, clicks, impressions, CTR, CPC, CPM).
 4. **Traffic & phễu** (TikTok shop funnel: impressions → lượt xem → visitors → buyers, CVR) · **Nguồn traffic** (bảng theo nguồn LIVE / VIDEO / PRODUCT_CARD).
@@ -30,7 +30,10 @@ Tab con: **Tổng** (mặc định) · từng sàn đã kết nối. Tab Tổng 
 - Lazada: từng dòng tiền hàng/phí (có `paid` / `Not Paid`) + mỗi kỳ payout là một dòng rút. Không có số dư theo giao dịch.
 Công thức: `docs/business/cashflow-pnl.md` → Ví sàn.
 
-## Dòng tiền tổng (`/money`)
+## Dòng tiền tổng (`/money`) — đã gỡ tab 2026-12-17
+API `/api/money` và bảng `money_daily` vẫn còn; không còn trang trên menu.
+
+### Nội dung cũ
 Tab con: **Tổng** (mặc định) · từng sàn đã kết nối; tab sàn gọi `/api/money?platform=<sàn>` (chỉ sàn đó: KPI, bảng giai đoạn, biểu đồ, lịch sử, đơn chưa về ví; ẩn cột Tổng/Sàn và legend khi chỉ 1 sàn).
 Ảnh chụp tại lượt sync gần nhất: tiền của shop đang nằm ở sàn = **trong ví** + **trong luồng đơn chưa về ví**. KPI: tổng, trong ví, trong luồng đơn, từng sàn. Bảng giai đoạn × sàn (số tiền · số đơn; `~` = ước tính; hover xem cách tính). Biểu đồ tiền theo giai đoạn (bar ngang, chồng theo sàn) và tổng theo ngày từ `money_daily` (có DateRange; lưu từ 16/12/2026). Bảng đơn chưa về ví (lọc giai đoạn, lâu nhất trước, tối đa 500 dòng). Mục "Nguồn số liệu" ghi API/công thức từng sàn. Công thức: `docs/business/cashflow-pnl.md` → Dòng tiền tổng.
 
