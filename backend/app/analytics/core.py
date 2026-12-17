@@ -661,6 +661,112 @@ def overview(f: pl.DataFrame, start: date, end: date, ads: pl.DataFrame | None =
     }
 
 
+# ----------------------------------------------------------------------------- tổng quan: khách, phễu, ads kênh
+def _ratio(a, b, nd=4):
+    return _r(a / b, nd) if b else None
+
+
+def dashboard_extra(orders: pl.DataFrame, traffic: pl.DataFrame | None, ads: pl.DataFrame | None,
+                    start: date, end: date, prev_start: date, prev_end: date, tz: str,
+                    gmv: float, ads_total: float) -> dict:
+    """Số liệu bổ sung cho Tổng quan. Mỗi nhóm chỉ trả khi có dữ liệu thật, không thì None/[] (UI bỏ qua):
+    - customers: khách mới = buyer có đơn đầu tiên (toàn lịch sử đã đồng bộ) nằm trong kỳ; còn lại là quay lại.
+      Đơn hợp lệ = có buyer_id, không huỷ/hoàn.
+    - funnel / traffic_sources: shop funnel TikTok (traffic_daily): CVR = buyers / visitors.
+    - ads_channels: chi tiêu theo sàn + CTR = clicks/impressions, CPC = chi tiêu/clicks, CPM = chi tiêu/impressions × 1000.
+    - cac = ads / khách mới; acos = ads / GMV (ads trong ad_spend, cùng nguồn với KPI ads).
+    - ads_daily: chi tiêu ads theo ngày và theo sàn.
+    """
+    out: dict = {}
+    # ---- khách mới vs quay lại
+    o = orders.with_columns(pl.col("created_at").dt.convert_time_zone(tz).dt.date().alias("_day"))
+    valid = o.filter(pl.col("buyer_id").is_not_null() & (pl.col("buyer_id") != "")
+                     & ~pl.col("status").is_in(["CANCELLED", "RETURNED"]))
+    first = valid.group_by("platform", "buyer_id").agg(first_day=pl.col("_day").min())
+
+    def cust(a: date, b: date):
+        w = valid.filter(pl.col("_day").is_between(a, b)).join(first, on=["platform", "buyer_id"], how="left")
+        c = w.group_by("platform", "buyer_id").agg(new=pl.col("first_day").first() >= a,
+                                                  orders=pl.col("order_id").n_unique())
+        new = c.filter(pl.col("new"))
+        ret = c.filter(~pl.col("new"))
+        return {"buyers": c.height, "new": new.height, "returning": ret.height,
+                "new_orders": int(new["orders"].sum() or 0), "returning_orders": int(ret["orders"].sum() or 0)}
+
+    cur_c, prev_c = cust(start, end), cust(prev_start, prev_end)
+    # Khách mới cần lịch sử đơn phủ tới trước kỳ so sánh; nếu không thì ẩn phân loại (không đoán)
+    history_ok = valid.height > 0 and first["first_day"].min() <= prev_start
+    if not history_ok:
+        cur_c = {**cur_c, "new": None, "returning": None, "new_orders": None, "returning_orders": None}
+    if cur_c["buyers"]:
+        out["customers"] = {**cur_c, "buyers_prev": prev_c["buyers"], "buyers_growth": _pct(cur_c["buyers"], prev_c["buyers"])}
+        out["customer_types"] = [] if not history_ok else [
+            {"type": "Khách mới", "customers": cur_c["new"], "orders": cur_c["new_orders"], "share": _ratio(cur_c["new"], cur_c["buyers"], 4)},
+            {"type": "Quay lại", "customers": cur_c["returning"], "orders": cur_c["returning_orders"], "share": _ratio(cur_c["returning"], cur_c["buyers"], 4)},
+        ]
+    else:
+        out["customers"], out["customer_types"] = None, []
+    out["cac"] = _r(ads_total / cur_c["new"]) if history_ok and cur_c["new"] and ads_total else None
+    out["acos"] = _ratio(ads_total, gmv) if gmv and ads_total else None
+
+    # ---- phễu & nguồn traffic (TikTok shop funnel)
+    if traffic is not None and not traffic.is_empty():
+        t = traffic.filter(pl.col("day").is_between(start, end))
+        tp = traffic.filter(pl.col("day").is_between(prev_start, prev_end))
+    else:
+        t = tp = pl.DataFrame(schema={"source": pl.String, "impressions": pl.Float64, "page_views": pl.Float64,
+                                      "visitors": pl.Float64, "buyers": pl.Float64, "gmv": pl.Float64, "day": pl.Date})
+    visitors = float(t["visitors"].sum() or 0)
+    if visitors > 0:
+        imp, pv, buy = (float(t[c].sum() or 0) for c in ("impressions", "page_views", "buyers"))
+        buy = buy if buy > 0 else None  # nguồn không trả buyers (toàn 0) → không tính được CVR, ẩn bước này
+        out["funnel"] = {"impressions": _r(imp), "page_views": _r(pv), "visitors": _r(visitors),
+                         "buyers": _r(buy) if buy is not None else None,
+                         "cvr": _ratio(buy, visitors) if buy is not None else None,
+                         "visitors_growth": _pct(visitors, float(tp["visitors"].sum() or 0))}
+        src = t.group_by("source").agg(impressions=pl.col("impressions").sum(), visitors=pl.col("visitors").sum(),
+                                       buyers=pl.col("buyers").sum(), gmv=pl.col("gmv").sum()).sort("visitors", descending=True)
+        out["traffic_sources"] = [{"source": r["source"], "impressions": _r(r["impressions"]), "visitors": _r(r["visitors"]),
+                                   "buyers": _r(r["buyers"]) if r["buyers"] else None,
+                                   "cvr": _ratio(r["buyers"], r["visitors"]) if r["buyers"] else None, "gmv": _r(r["gmv"])}
+                                  for r in src.to_dicts()]
+    else:
+        out["funnel"], out["traffic_sources"] = None, []
+
+    # ---- ads theo sàn (CTR/CPC/CPM chỉ khi có clicks/impressions)
+    if ads is not None and not ads.is_empty():
+        def by_plat(a: date, b: date) -> dict:
+            x = ads.filter(pl.col("day").is_between(a, b)).group_by("platform").agg(
+                spend=pl.col("amount").sum(), n=pl.len(), clicks=pl.col("clicks").sum(), clicks_n=pl.col("clicks").count(),
+                impr=pl.col("impressions").sum(), impr_n=pl.col("impressions").count())
+            return {r["platform"]: r for r in x.to_dicts()}
+        cur, prev = by_plat(start, end), by_plat(prev_start, prev_end)
+        rows = []
+        for p in sorted(cur):
+            r = cur[p]
+            spend = float(r["spend"] or 0)
+            # chỉ tin clicks/impressions khi đủ cho mọi ngày có chi tiêu (thiếu ngày → không tính CTR/CPC/CPM)
+            clicks = float(r["clicks"]) if r["clicks_n"] == r["n"] and r["clicks"] else None
+            impr = float(r["impr"]) if r["impr_n"] == r["n"] and r["impr"] else None
+            rows.append({"platform": p, "spend": _r(spend), "spend_growth": _pct(spend, float(prev.get(p, {}).get("spend") or 0)),
+                         "clicks": _r(clicks) if clicks is not None else None,
+                         "impressions": _r(impr) if impr is not None else None,
+                         "ctr": _ratio(clicks, impr) if clicks is not None and impr else None,
+                         "cpc": _r(spend / clicks, 2) if clicks else None,
+                         "cpm": _r(spend / impr * 1000, 2) if impr else None})
+        out["ads_channels"] = rows
+        x = ads.filter(pl.col("day").is_between(start, end)).group_by("day", "platform").agg(amount=pl.col("amount").sum())
+        if x.is_empty():
+            out["ads_daily"] = []
+        else:
+            pv = x.pivot(on="platform", index="day", values="amount").fill_null(0).sort("day")
+            plats = [c for c in pv.columns if c != "day"]
+            out["ads_daily"] = to_records(pv.with_columns(total=pl.sum_horizontal(plats)))
+    else:
+        out["ads_channels"], out["ads_daily"] = [], []
+    return out
+
+
 # ----------------------------------------------------------------------------- products
 def product_performance(f: pl.DataFrame, start: date, end: date) -> list[dict]:
     days = (end - start).days + 1

@@ -200,8 +200,12 @@ async def get_ads_monitor():
 async def get_overview(start: date, end: date):
     async def run():
         f = await frames()
-        return await asyncio.to_thread(core.overview, f["facts"], start, end, f["ads"], f["traffic"])
-    return await cached(_k("overview", start, end), run)
+        ov = await asyncio.to_thread(core.overview, f["facts"], start, end, f["ads"], f["traffic"])
+        pstart, pend = core.prev_period(start, end)
+        ex = await asyncio.to_thread(core.dashboard_extra, f["orders"], f["traffic"], f["ads"], start, end, pstart, pend, TZ,
+                                     ov["kpis"]["gmv"], ov["kpis"]["ads"])
+        return {**ov, **ex}
+    return await cached(_k("overview_v3", start, end), run)
 
 
 async def get_products(start: date, end: date):

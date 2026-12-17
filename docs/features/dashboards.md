@@ -1,11 +1,21 @@
 # Các trang báo cáo
 
 ## Tổng quan (`/`)
-- 4 thẻ **Hero** (KPI quan trọng nhất cho seller): GMV, Lợi nhuận ròng (sau ads), Biên ròng, ROAS — kèm % so kỳ trước và badge trạng thái theo ngưỡng.
-- KPI phụ: DT thuần, đơn, AOV, huỷ, hoàn, **ROAS GMV Max** (doanh thu GMV Max / chi phí GMV Max), chi phí ads.
-- Biểu đồ **Chi tiêu ads và GMV theo ngày** (GMV nét liền, chi tiêu ads nét đứt; cùng dữ liệu `roas_daily`, không tính lại công thức).
-- Bảng **ROAS theo ngày**: GMV, tổng ads, ROAS tổng, ads GMV Max, ROAS GMV Max từng ngày (`overview.roas_daily`).
-- Biểu đồ GMV theo ngày theo sàn (range riêng), bảng theo sàn, **gợi ý tự động** (`insights`: biên thấp, hoàn cao, tiền quá hạn, bất thường dự báo).
+Bố cục theo mẫu PDF "E-commerce dashboard"; màu và token giữ nguyên của app (`PF_COLOR`, nền sáng/tối theo hệ thống). Chỉ hiện phần tính được từ dữ liệu thật; phần thiếu dữ liệu (ví dụ không có traffic, không có clicks) bị bỏ, cột không có dữ liệu trong bảng cũng bị bỏ.
+1. **Kế hoạch & tiền về ví**: thẻ Hero GMV vs kế hoạch (`/health-check`) và Tiền chờ về ví (`/cashflow`).
+2. **Sales** (GMV, sparkline theo ngày; footer: tỷ lệ chuyển đổi, visitors, AOV) · **ROI** (ROAS tổng, sparkline ROAS theo ngày; footer: lợi nhuận ròng, Blended CAC, Blended ACOS).
+3. **Store** (khách, đơn, khách mới; donut + bảng khách mới/quay lại) · **Ad spend** (tổng ads, donut theo sàn, bảng theo sàn: chi tiêu, % Δ, clicks, impressions, CTR, CPC, CPM).
+4. **Traffic & phễu** (TikTok shop funnel: impressions → lượt xem → visitors → buyers, CVR) · **Nguồn traffic** (bảng theo nguồn LIVE / VIDEO / PRODUCT_CARD).
+5. Biểu đồ **GMV theo ngày, theo sàn** (range riêng) · **Chi tiêu ads và GMV theo ngày** (GMV nét liền, ads nét đứt).
+6. **Summary: chi tiêu ads theo ngày** (tổng và theo sàn) · bảng **ROAS theo ngày**.
+7. **Hiệu suất theo sàn** · **gợi ý tự động** (`insights`).
+Công thức (đều trong `analytics/core.py`, `dashboard_extra`):
+- Khách: buyer có đơn hợp lệ (có `buyer_id`, không huỷ/hoàn). Khách mới = đơn đầu tiên trong toàn bộ lịch sử đã đồng bộ nằm trong kỳ; còn lại là quay lại. Chỉ đúng trong phạm vi lịch sử đã đồng bộ.
+- CVR = buyers / visitors (`traffic_daily`, TikTok shop). Nếu nguồn trả buyers toàn 0 (hiện TikTok shop như vậy) thì CVR và bước buyers bị ẩn. Traffic = visitors cùng bảng.
+- CTR = clicks / impressions; CPC = chi tiêu / clicks; CPM = chi tiêu / impressions × 1000 (`ad_spend`). Chỉ tính khi clicks/impressions có đủ mọi ngày chi tiêu của sàn (hiện TikTok chỉ có clicks ở rất ít ngày → ẩn CTR/CPC).
+- Khách mới/quay lại chỉ hiện khi lịch sử đơn (từ 2026-01-11 với TikTok) phủ tới trước kỳ so sánh; còn lại chỉ hiện số khách.
+- Blended CAC = tổng ads / khách mới; Blended ACOS = tổng ads / GMV.
+- Chưa làm vì API không có: sessions GA4, chi tiêu ads theo kênh cho Shopee/Lazada khi chưa có clicks/impressions, email/Klaviyo, social followers, COGS và bảng sản phẩm theo ảnh.
 - Thanh trạng thái: lần sync kế tiếp, nguồn dữ liệu từng sàn (mock/live).
 
 ## Dòng tiền (`/cashflow`)

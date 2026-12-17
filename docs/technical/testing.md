@@ -4,6 +4,7 @@
 | File | Bao phủ |
 |---|---|
 | test_analytics.py | fact_lines, KPI, cashflow, P&L, RFM với API khoảng ngày |
+| test_dashboard_extra.py | khách mới/quay lại, CVR phễu, CAC/ACOS, CTR/CPC/CPM (thiếu clicks → None), tăng trưởng ads |
 | test_forecast.py | forecast chạy trên mock |
 | test_signing.py | chữ ký TikTok/Shopee/Lazada |
 | test_health_security.py | status_of, pace (tuần 1 = 127tr), hash mật khẩu |
