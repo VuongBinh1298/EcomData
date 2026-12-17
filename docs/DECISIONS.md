@@ -62,3 +62,4 @@
 | 2026-12-17 | Menu khoảng ngày: Hôm nay, Hôm qua, 7 ngày qua, 30 ngày qua, 3 tháng qua (90 ngày), Tuỳ chọn tháng. RFM (Khách hàng) mặc định 90 ngày thay vì từ đầu năm | User yêu cầu thứ tự và tên mục |
 | 2026-12-17 | Tổng quan: gỡ mục Gợi ý & cảnh báo; bảng ads theo ngày ghi ngày ads mới nhất (`ads_last_day`); Lazada không hiện khi chưa kết nối API | User yêu cầu; ads TikTok hiện import từ file nên có thể trễ, không sinh số thay cho ngày thiếu |
 | 2026-12-17 | Tổng quan: thêm chip chuyển theo Tổng/TikTok/Shopee/Lazada (`platform` cho /overview, /insights, /cashflow); sàn chưa live bị khoá. Gợi ý & cảnh báo chỉ còn đơn hàng và tiền về (bỏ sản phẩm và dự báo). Cache `overview_v4`, `insights_v2` | User yêu cầu theo dõi riêng từng sàn; cảnh báo sản phẩm/dự báo không cần ở Tổng quan |
+| 2026-12-17 | Gỡ tab Phân tích Ads (`/ads`) khỏi menu và xoá `pages/Ads.tsx`; API `/ads/*` giữ nguyên (trang Giá vốn & Ads dùng để nhập chi phí) | User yêu cầu tạm gỡ tab |
