@@ -1,6 +1,6 @@
 # CLAUDE.md — Sales Analytics (TikTok Shop · Shopee · Lazada)
 
-App local trên WSL: gom đơn 3 sàn mỗi 10 phút → phân tích sản phẩm, dự báo, dòng tiền, P&L, health vs kế hoạch, đề xuất chiến lược.
+App local trên WSL: gom đơn 3 sàn mỗi 10 phút → phân tích sản phẩm, dự báo, dòng tiền, P&L, health vs kế hoạch.
 URL: http://sale-analyze.local · API docs: /docs · Ngôn ngữ UI & tài liệu: **tiếng Việt**; code/identifier: tiếng Anh.
 
 ## Đọc gì trước khi làm
@@ -9,7 +9,7 @@ URL: http://sale-analyze.local · API docs: /docs · Ngôn ngữ UI & tài liệ
 | Nhóm | File | Khi nào đọc |
 |---|---|---|
 | Chức năng | `docs/features/README.md` → từng trang | Thêm/sửa tính năng, trang |
-| Business | `docs/business/kpi-formulas.md`, `cashflow-pnl.md`, `health-plan.md`, `strategy-methods.md`, `thresholds.md`, `market-data.md` | Sửa công thức, ngưỡng, logic đề xuất |
+| Business | `docs/business/kpi-formulas.md`, `cashflow-pnl.md`, `health-plan.md`, `thresholds.md`, `market-data.md` | Sửa công thức, ngưỡng, logic đề xuất |
 | Kỹ thuật | `docs/technical/architecture.md`, `data-model.md`, `api.md`, `connectors-sync.md`, `auth-security.md`, `deploy-ops.md`, `testing.md` | Sửa backend, DB, API, connector, triển khai |
 | Skill | `docs/skills/tts-toolkit.md`, `tiktok-for-business.md`, `runbooks.md` | Dùng TTS toolkit / MCP TikTok, quy trình vận hành |
 | Giao diện | `docs/ui/layout-navigation.md`, `components.md`, `design-tokens-charts.md` | Sửa frontend, biểu đồ, màu |
@@ -28,7 +28,7 @@ URL: http://sale-analyze.local · API docs: /docs · Ngôn ngữ UI & tài liệ
 10. **Đề xuất phải giải thích được**: mỗi recommendation có `method`, `detail` kèm số liệu, `confidence`. Không thêm "AI đoán" không có công thức.
 11. **Dữ liệu mock/sandbox phải được ghi rõ** trên UI/báo cáo; không trình bày như số thật.
 12. **Biểu đồ**: theo `docs/ui/design-tokens-charts.md` (1 trục Y, màu theo sàn cố định, status có nhãn + màu, animation off).
-13. **Chỉ dữ liệu thật từ API**: số liệu chỉ lấy từ API đúng của sàn (đã uỷ quyền). Không tự sinh dữ liệu, không dùng sandbox hay mock để tính KPI/health/dự báo/chiến lược. Sàn chưa kết nối API thì `{p}_SOURCE=off` và không có dữ liệu. Không seed giá vốn/đơn/chi phí giả.
+13. **Chỉ dữ liệu thật từ API**: số liệu chỉ lấy từ API đúng của sàn (đã uỷ quyền). Không tự sinh dữ liệu, không dùng sandbox hay mock để tính KPI/health/dự báo. Sàn chưa kết nối API thì `{p}_SOURCE=off` và không có dữ liệu. Không seed giá vốn/đơn/chi phí giả.
 
 ## Definition of done (mỗi thay đổi)
 - `make test` (pytest) pass; thêm test cho công thức/logic mới.

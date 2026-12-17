@@ -1,6 +1,6 @@
 # API (prefix `/api`; OpenAPI tại `/docs`)
 
-Mọi route cần đăng nhập (`current_user`), trừ `/api/auth/login` và callback OAuth. Tham số khoảng ngày: `start`, `end` (YYYY-MM-DD; mặc định 30 ngày, strategy 90; tối đa 400 ngày).
+Mọi route cần đăng nhập (`current_user`), trừ `/api/auth/login` và callback OAuth. Tham số khoảng ngày: `start`, `end` (YYYY-MM-DD; mặc định 30 ngày; tối đa 400 ngày).
 
 ## Auth — `api/auth.py`
 `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` · `POST /auth/change-password`
@@ -9,13 +9,12 @@ Mọi route cần đăng nhập (`current_user`), trừ `/api/auth/login` và ca
 | Method | Path | Ghi chú |
 |---|---|---|
 | GET | /status | next_sync, interval, sources, connections (trạng thái kết nối từng sàn: connected/pending/failed/lost/off/mock), today, thresholds |
-| GET | /overview, /products, /cashflow, /customers/rfm, /insights | start,end |
+| GET | /overview, /cashflow, /customers/rfm, /insights | start,end |
 | GET | /pnl | start,end,period=day|week|month |
 | GET | /money | start,end (chỉ cho `history`), platform=all|tiktok|shopee|lazada (mặc định all) → summary (total, wallet, in_flow, by_platform), matrix (giai đoạn × sàn, estimated, methods), items (đơn chưa về ví), history, fetched_at |
 | GET | /cashflow | start,end,platform=all|tiktok|shopee|lazada (mặc định all) |
 | GET | /wallet | start,end,platform=all|tiktok|shopee|lazada (mặc định all; all = không số dư, thêm by_platform, daily in_<sàn>/out_<sàn>) → summary (vào/ra/rút, số dư đầu/cuối), daily, by_type, transactions, coverage |
 | GET | /forecast | horizon, start (display) |
-| GET | /strategy, /strategy/sources | start,end |
 | GET | /health-check/months, /health-check?month=YYYY-MM | |
 | GET/PUT | /costs ; POST /costs/upload | CSV sku,cost_price |
 | GET/PUT | /ads ; DELETE /ads/{day}/{platform} | nhập tay = manual |

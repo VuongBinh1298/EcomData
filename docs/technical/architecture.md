@@ -8,7 +8,7 @@ FastAPI (systemd sales-analytics-api, uv, :8000)
   ├─ APScheduler: run_pipeline mỗi sync_interval_min (max_instances=1, coalesce)
   │    sync_platform(tiktok|shopee|lazada) → upsert orders/items/settlements → _sync_extras (traffic, product, ads)
   │    → tiktok_ads.sync() (6h/lần) → bump data version → warm_cache → ads_watch.run_checks (cảnh báo + báo cáo 2 ngày)
-  ├─ analytics/service.py: load frames (Polars) → core/forecast/health/strategy → cache Redis theo data version
+  ├─ analytics/service.py: load frames (Polars) → core/forecast/health → cache Redis theo data version
   └─ sandbox/tiktok.py: giả lập TikTok Shop API (ký HMAC, token) cho demo
 Postgres 16 (docker, :5432, volume pgdata) · Redis 7 (docker, :6379)
 ```
@@ -27,7 +27,7 @@ backend/app/
   bootstrap.py       seed plan/market, CLI create-admin
   db.py models.py cache.py scheduler.py sync.py
   connectors/        base, http (ký request), mock, tiktok, shopee, lazada, tiktok_ads, registry
-  analytics/         core, forecast, health, strategy, service (cache + orchestration)
+  analytics/         core, forecast, health, service (cache + orchestration)
   api/               routes (user), admin, auth, oauth
   sandbox/tiktok.py
 backend/tests/       pytest

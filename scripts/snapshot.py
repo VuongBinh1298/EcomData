@@ -37,10 +37,10 @@ async def main(out: Path) -> None:
     app.dependency_overrides[current_user] = lambda: _U()
     t = service.today()
     rngs = presets(t)
-    paths = ["/status", "/health-check/months", "/health-check", "/cashflow", "/strategy/sources", "/costs", "/ads"]
+    paths = ["/status", "/health-check/months", "/health-check", "/cashflow", "/costs", "/ads"]
     for s, e in rngs.values():
         q = f"start={s}&end={e}"
-        paths += [f"/overview?{q}", f"/products?{q}", f"/cashflow?{q}", f"/customers/rfm?{q}", f"/insights?{q}", f"/strategy?{q}"]
+        paths += [f"/overview?{q}", f"/cashflow?{q}", f"/customers/rfm?{q}", f"/insights?{q}"]
         paths += [f"/pnl?{q}&period={p}" for p in ("day", "week", "month")]
         paths += [f"/forecast?horizon={h}&start={s}" for h in (14, 30, 60)]
     out.mkdir(parents=True, exist_ok=True)

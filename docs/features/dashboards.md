@@ -7,9 +7,6 @@
 - Biểu đồ GMV theo ngày theo sàn (range riêng), bảng theo sàn, **gợi ý tự động** (`insights`: biên thấp, hoàn cao, tiền quá hạn, bất thường dự báo).
 - Thanh trạng thái: lần sync kế tiếp, nguồn dữ liệu từng sàn (mock/live).
 
-## Hiệu suất sản phẩm (`/products`)
-Bảng SKU: GMV, SL, LN, biên, tăng trưởng vs kỳ trước, huỷ/hoàn, nhãn **ABC**, nhóm **BCG**, GMV theo sàn. Sort/filter.
-
 ## Dòng tiền (`/cashflow`)
 Tab con: **Tổng** (mặc định) · từng sàn đã kết nối (`PlatformTabs`); tab sàn gọi `/api/cashflow?platform=<sàn>` (cùng `core.cashflow`, chỉ lọc đơn + settlement của sàn), áp cho cả 3 truy vấn của trang.
 Nhóm tiền: đã về ví / chờ đối soát / đang giao / mất do hoàn / GMV huỷ. Dự kiến tiền về theo ngày (độ trễ đối soát trung vị từng sàn). Đơn quá hạn chưa về (> trễ + `overdue_grace_days`). Đối soát lệch tiền (escrow vs thực nhận > `mismatch_tolerance_pct`).

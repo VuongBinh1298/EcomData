@@ -259,52 +259,6 @@ async def get_insights(start: date, end: date):
     return await cached(_k("insights", start, end, lm, hr), run)
 
 
-async def get_strategy(start: date, end: date):
-    th = {**thresholds(), "target_net_margin_pct": settings.target_net_margin_pct, "low_margin_pct": settings.low_margin_pct}
-
-    async def run():
-        from app.analytics import strategy
-        from app.analytics.health import health_check
-        from app.db import SessionLocal as SL
-        from app.models import TargetPlan
-
-        f = await frames()
-        products = await get_products(start, end)
-        fc = await get_forecast(30)
-        rfm = await get_rfm(today() - timedelta(days=364), today())
-        cash = await get_cashflow(*default_range(90))
-        async with SL() as s:
-            plan = await s.get(TargetPlan, today().strftime("%Y-%m"))
-        plan = plan.data if plan else None
-        health = await asyncio.to_thread(health_check, f["facts"], plan, today(), f["ads"], th) if plan else None
-        return await asyncio.to_thread(lambda: strategy.build(
-            f=f["facts"], orders=f["orders"], ads=f["ads"], traffic=f["traffic"], snapshot=f["snapshot"], products=products,
-            fc=fc, rfm=rfm, cash=cash, signals=f["signals"], plan=plan, health=health, start=start, end=end, today=today(), th=th))
-    return await cached(_k("strategy", start, end, *th.values()), run)
-
-
-async def get_sources():
-    """What data feeds the recommendations, how fresh it is, and what is not obtainable."""
-    from app.connectors import tiktok_ads
-    from app.connectors.registry import source_of
-
-    f = await frames()
-    tr, sn, a, sig = f["traffic"], f["snapshot"], f["ads"], f["signals"]
-
-    def rng(df, p):
-        d = df.filter(pl.col("platform") == p)
-        return {"rows": d.height, "from": d["day"].min() if d.height else None, "to": d["day"].max() if d.height else None}
-    out = []
-    for p in ("tiktok", "shopee", "lazada"):
-        src = source_of(p)
-        ad = a.filter(pl.col("platform") == p)
-        out.append({"platform": p, "orders": src, "traffic": rng(tr, p), "products": sn.filter(pl.col("platform") == p).height,
-                    "ads": {**rng(a, p), "sources": sorted(set(ad["source"].drop_nulls().to_list())),
-                            "attributed_days": ad.filter(pl.col("attributed_gmv").is_not_null()).height}})
-    return {"platforms": out, "tiktok_ads_api": tiktok_ads.enabled(),
-            "signals": [{"key": k, "source": v["source"], "fetched_at": v["fetched_at"]} for k, v in sig.items() if not k.startswith("_")]}
-
-
 def thresholds() -> dict:
     keys = ("max_cancel_pct", "min_net_margin_pct", "min_roas", "pace_good_pct", "pace_warn_pct", "high_return_pct")
     return {k: float(getattr(settings, k)) for k in keys}

@@ -1,6 +1,6 @@
 # Sales Analytics (TikTok Shop · Shopee · Lazada)
 
-App chạy local: gom đơn từ 3 sàn **mỗi 10 phút**, phân tích hiệu suất sản phẩm, dự báo, dòng tiền & lời/lỗ.
+App chạy local: gom đơn từ 3 sàn **mỗi 10 phút**, phân tích dự báo, dòng tiền & lời/lỗ.
 
 ## Chạy
 App đã cài sẵn và tự chạy khi WSL khởi động: **http://sale-analyze.local** (API docs: http://sale-analyze.local/docs)
@@ -54,13 +54,3 @@ Khi đổi nguồn mock → live nên `make reset` để xoá dữ liệu giả.
 - Base lấy từ `data/plan_YYYY-MM.json` (tự nạp khi khởi động nếu tháng đó chưa có trong DB); admin tải xuống/upload ở trang Cấu hình.
 - Tính trên ngày đã trọn: % đạt luỹ kế, còn phải bán, cần bán/ngày, run-rate, theo kênh/tuần/SKU + các chỉ số AOV, đơn, huỷ, hoàn, biên ròng, ROAS so với ngưỡng (admin chỉnh).
 - SKU kế hoạch khớp với đơn theo trường `sku` (nếu điền) hoặc tên sản phẩm.
-
-## Đề xuất chiến lược (`/strategy`)
-Phương pháp: unit economics (ROAS hoà vốn/mục tiêu), phân bổ ngân sách theo ROAS biên (đường cong log, chặn ≤ ROAS TB),
-ABC × BCG × biên × tồn kho + ICE, ma trận GE-McKinsey rút gọn cho kênh, phễu theo nguồn traffic, CLV/CAC (3:1), RFM,
-chỉ số mùa vụ, khoảng cách kế hoạch, hashtag xu hướng.
-Nguồn thêm: TikTok Shop Analytics API (`/analytics/202405/shop/performance` — GMV/traffic theo LIVE/Video/Thẻ), product search
-(giá/tồn kho), Shopee Ads `get_all_cpc_ads_daily_performance` + item base/extra info (chưa kiểm chứng với production),
-TikTok Marketing API (chi phí BASIC + GMV Max, trending hashtag, gợi ý GMV Max) — nhập token ở Cấu hình → TikTok Ads.
-Dữ liệu thị trường ngành: không sàn nào có API; `data/market_signals.json` chứa số công khai (Metric) + snapshot TikTok trends,
-admin sửa qua `PUT /api/admin/market-signals/{key}`.

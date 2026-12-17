@@ -30,7 +30,7 @@ Token live: `_live_token` đọc/refresh trong bảng `credentials`.
 Connector mới kế thừa base, map trạng thái về bộ chuẩn, test ký → đăng ký trong registry → thêm `*_SOURCE` + key vào `config` và `runtime_config.FIELDS` → mock tương ứng → docs.
 
 ## Thống kê chỉ tính nguồn đã kết nối
-`analytics/service.frames()` chỉ nạp orders/items/settlements/ads/traffic/snapshot của các sàn có `{p}_SOURCE = live` (`connected_platforms()`). Sàn mock/off vẫn sync để test nhưng không vào KPI, dashboard, forecast, strategy.
+`analytics/service.frames()` chỉ nạp orders/items/settlements/ads/traffic/snapshot của các sàn có `{p}_SOURCE = live` (`connected_platforms()`). Sàn mock/off vẫn sync để test nhưng không vào KPI, dashboard, forecast.
 
 ## Shopee: kết nối shop (2026-12-11)
 - Shopee Console → App: **Redirect URL Domain** = `https://smilenutsdata.com`; **Live Push URL** = `https://smilenutsdata.com/api/shopee/push` (trả 200 body rỗng; chữ ký `HMAC-SHA256(partner_key, url|body)` chỉ được ghi log).

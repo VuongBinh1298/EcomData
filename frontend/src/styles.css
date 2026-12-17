@@ -132,32 +132,10 @@ nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; align-self: sta
 .me-links button { font-size: 12px; padding: 4px 8px; }
 .hero .value { margin: 8px 0 2px; }
 
-/* ---------- strategy ---------- */
+/* ---------- chips ---------- */
 .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
 .chip { font-size: 12px; padding: 4px 10px; border-radius: 14px; }
 .chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 .chip.on .muted { color: #fff; opacity: .8; }
-ol.recs { list-style: none; padding: 0; margin: 0; }
-ol.recs li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
-ol.recs li:first-child { border-top: 0; }
-.recs .rank { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--grid); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
-.recs .rec-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
-.recs .area { color: var(--ink-2); text-transform: uppercase; letter-spacing: .03em; font-weight: 600; }
-.recs .impact { font-weight: 700; margin-left: auto; }
-.recs .title { font-weight: 700; font-size: 15px; margin: 4px 0 2px; }
-.recs .detail { font-size: 13px; color: var(--ink-2); }
-.recs .todo { font-size: 13px; margin-top: 4px; }
-.recs .method { font-size: 11px; color: var(--ink-2); margin-top: 4px; }
-.ge { display: grid; grid-template-columns: 22px 1fr; grid-template-rows: auto auto; gap: 4px; margin-bottom: 12px; }
-.ge-y { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; color: var(--ink-2); text-align: center; }
-.ge-x { grid-column: 2; font-size: 11px; color: var(--ink-2); text-align: center; }
-.ge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.ge-cell { min-height: 58px; border-radius: 6px; padding: 6px 8px; font-size: 12px; display: flex; flex-direction: column; gap: 3px; }
-.ge-inv { background: color-mix(in srgb, var(--good) 12%, transparent); }
-.ge-sel { background: var(--grid); }
-.ge-har { background: color-mix(in srgb, var(--critical) 8%, transparent); }
-.ge-dot { font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
-.ge-dot i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-ul.plain { margin: 0; padding-left: 18px; font-size: 13px; }
 .grid > * { min-width: 0; }
 .kpis.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }

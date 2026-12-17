@@ -5,8 +5,6 @@
 | `/login` | Đăng nhập | công khai | `pages/Login.tsx` | `/api/auth/login` | admin-and-auth.md |
 | `/` | Tổng quan | mọi user | `pages/Overview.tsx` | `/api/overview`, `/api/insights`, `/api/status` | dashboards.md |
 | `/health` | Health vs kế hoạch | mọi user | `pages/Health.tsx` | `/api/health-check` | health.md |
-| `/strategy` | Đề xuất chiến lược | mọi user | `pages/Strategy.tsx` | `/api/strategy`, `/api/strategy/sources` | strategy.md |
-| `/products` | Hiệu suất sản phẩm | mọi user | `pages/Products.tsx` | `/api/products` | dashboards.md |
 | `/cashflow` | Dòng tiền | mọi user | `pages/Cashflow.tsx` | `/api/cashflow` | dashboards.md |
 | `/wallet` | Ví sàn (TikTok / Shopee / Lazada) | mọi user | `pages/Wallet.tsx` | `/api/wallet` | dashboards.md |
 | `/money` | Dòng tiền tổng | mọi user | `pages/Money.tsx` | `/api/money` | dashboards.md |

@@ -116,11 +116,6 @@ async def ads_monitor(session: AsyncSession = Depends(get_session)):
     return await ads_watch.monitor_view(session)
 
 
-@router.get("/products")
-async def products(r=Depends(R30)):
-    return await service.get_products(*r)
-
-
 @router.get("/forecast")
 async def forecast(horizon: int = Query(30, ge=7, le=90), start: date | None = None):
     return await service.get_forecast(horizon, start)
@@ -155,17 +150,6 @@ async def rfm(r=Depends(R365)):
 @router.get("/insights")
 async def insights(r=Depends(R30)):
     return await service.get_insights(*r)
-
-
-# ---- strategy recommendations ----
-@router.get("/strategy")
-async def strategy(r=Depends(R90)):
-    return await service.get_strategy(*r)
-
-
-@router.get("/strategy/sources")
-async def strategy_sources():
-    return await service.get_sources()
 
 
 # ---- health vs monthly plan ----
