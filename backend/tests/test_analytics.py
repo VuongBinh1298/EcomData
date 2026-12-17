@@ -59,5 +59,6 @@ def test_rfm_and_insights(frames):
     r = core.rfm(o, NOW, TZ, date(2025, 12, 10), TODAY)
     assert r["customers"] > 0 and r["segments"]
     f = core.fact_lines(*frames, tz=TZ)
-    ins = core.insights(f, core.product_performance(f, START30, TODAY), core.cashflow(o, s, NOW, TZ, START90, TODAY), None, TODAY)
-    assert any("SP009" in i["title"] or "SP011" in i["title"] or "SP012" in i["title"] for i in ins)
+    ins = core.insights(f, core.cashflow(o, s, NOW, TZ, START90, TODAY), TODAY)
+    assert any("đơn tiền về lệch" in i["title"] for i in ins)  # cảnh báo đơn hàng/tiền về
+    assert not any("SP0" in i["title"] for i in ins)  # không còn cảnh báo sản phẩm

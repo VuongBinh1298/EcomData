@@ -123,6 +123,7 @@ def test_ads_ctr_cpc_cpm_and_missing_clicks():
     assert t["ctr"] == 0.01 and t["cpc"] == 10.0 and t["cpm"] == 100.0
     g = rows["google"]
     assert g["spend"] == 500.0 and g["ctr"] is None and g["cpc"] is None and g["cpm"] is None
+    assert r["ads_last_day"] == date(2026, 12, 1)
     day = r["ads_daily"][0]
     assert day["tiktok"] == 1000.0 and day["google"] == 500.0 and day["total"] == 1500.0
 

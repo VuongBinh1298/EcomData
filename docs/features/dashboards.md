@@ -1,14 +1,15 @@
 # Các trang báo cáo
 
 ## Tổng quan (`/`)
+Thanh chip **Tổng · TikTok · Shopee · Lazada** ở đầu trang: chọn Tổng là số toàn shop; chọn một sàn thì các số headline, ads, đơn, phễu, bảng và gợi ý chỉ lấy đơn/ads/traffic của sàn đó (`?platform=`). Sàn chưa `live` (chưa kết nối API) bị khoá và ghi chú "chưa kết nối". Hero kế hoạch chỉ hiện ở chế độ Tổng (kế hoạch là của cả shop); thẻ tiền về ví theo sàn (`/cashflow?platform=`). Biểu đồ GMV theo sàn luôn hiện đủ các sàn.
 Bố cục theo mẫu PDF "E-commerce dashboard"; màu và token giữ nguyên của app (`PF_COLOR`, nền sáng/tối theo hệ thống). Chỉ hiện phần tính được từ dữ liệu thật; phần thiếu dữ liệu (ví dụ không có traffic, không có clicks) bị bỏ, cột không có dữ liệu trong bảng cũng bị bỏ.
 1. **Kế hoạch & tiền về ví**: thẻ Hero GMV vs kế hoạch (`/health-check`) và Tiền chờ về ví (`/cashflow`).
 2. **Sales** (GMV, sparkline theo ngày; footer: tỷ lệ chuyển đổi, visitors, AOV) · **ROI** (ROAS tổng, sparkline ROAS theo ngày; footer: lợi nhuận ròng, Blended CAC, Blended ACOS).
 3. **Store** (khách, đơn, khách mới; donut + bảng khách mới/quay lại) · **Ad spend** (tổng ads, donut theo sàn, bảng theo sàn: chi tiêu, % Δ, clicks, impressions, CTR, CPC, CPM).
 4. **Traffic & phễu** (TikTok shop funnel: impressions → lượt xem → visitors → buyers, CVR) · **Nguồn traffic** (bảng theo nguồn LIVE / VIDEO / PRODUCT_CARD).
 5. Biểu đồ **GMV theo ngày, theo sàn** (range riêng) · **Chi tiêu ads và GMV theo ngày** (GMV nét liền, ads nét đứt).
-6. **Summary: chi tiêu ads theo ngày** (tổng và theo sàn) · bảng **ROAS theo ngày**.
-7. **Hiệu suất theo sàn** · **gợi ý tự động** (`insights`).
+6. **Summary: chi tiêu ads theo ngày** (tổng và theo sàn; ghi ngày ads mới nhất `ads_last_day`. Ads đang import từ file nên ngày sau đó chưa có dòng) · bảng **ROAS theo ngày**.
+7. **Hiệu suất theo sàn** (chỉ sàn đã kết nối API và có đơn trong kỳ; Lazada/Shopee đang `off` nên không hiện) · **Gợi ý & cảnh báo**: chỉ cảnh báo đơn hàng và tiền về — đơn quá hạn chưa về ví, đơn tiền về lệch so với dự kiến, tỷ lệ hoàn một sàn tăng mạnh. Đã bỏ cảnh báo sản phẩm và dự báo (`core.insights`).
 Công thức (đều trong `analytics/core.py`, `dashboard_extra`):
 - Khách: buyer có đơn hợp lệ (có `buyer_id`, không huỷ/hoàn). Khách mới = đơn đầu tiên trong toàn bộ lịch sử đã đồng bộ nằm trong kỳ; còn lại là quay lại. Chỉ đúng trong phạm vi lịch sử đã đồng bộ.
 - CVR = buyers / visitors (`traffic_daily`, TikTok shop). Nếu nguồn trả buyers toàn 0 (hiện TikTok shop như vậy) thì CVR và bước buyers bị ẩn. Traffic = visitors cùng bảng.

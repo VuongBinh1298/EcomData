@@ -53,8 +53,8 @@ async def status():
 
 
 @router.get("/overview")
-async def overview(r=Depends(R30)):
-    return await service.get_overview(*r)
+async def overview(r=Depends(R30), platform: Literal["all", "tiktok", "shopee", "lazada"] = "all"):
+    return await service.get_overview(*r, platform)
 
 
 @router.get("/ads/channels")
@@ -148,8 +148,8 @@ async def rfm(r=Depends(R365)):
 
 
 @router.get("/insights")
-async def insights(r=Depends(R30)):
-    return await service.get_insights(*r)
+async def insights(r=Depends(R30), platform: Literal["all", "tiktok", "shopee", "lazada"] = "all"):
+    return await service.get_insights(*r, platform)
 
 
 # ---- health vs monthly plan ----

@@ -9,7 +9,8 @@ Mọi route cần đăng nhập (`current_user`), trừ `/api/auth/login` và ca
 | Method | Path | Ghi chú |
 |---|---|---|
 | GET | /status | next_sync, interval, sources, connections (trạng thái kết nối từng sàn: connected/pending/failed/lost/off/mock), today, thresholds |
-| GET | /overview (kèm customers, customer_types, funnel, traffic_sources, ads_channels, ads_daily, cac, acos; khoá cũ giữ nguyên), /cashflow, /customers/rfm, /insights | start,end |
+| GET | /overview (kèm customers, customer_types, funnel, traffic_sources, ads_channels, ads_daily, cac, acos; khoá cũ giữ nguyên), /insights (chỉ cảnh báo đơn/tiền về) | start,end,platform=all\|tiktok\|shopee\|lazada (mặc định all) |
+| GET | /cashflow, /customers/rfm | start,end (cashflow thêm platform) |
 | GET | /pnl | start,end,period=day|week|month |
 | GET | /money | start,end (chỉ cho `history`), platform=all|tiktok|shopee|lazada (mặc định all) → summary (total, wallet, in_flow, by_platform), matrix (giai đoạn × sàn, estimated, methods), items (đơn chưa về ví), history, fetched_at |
 | GET | /cashflow | start,end,platform=all|tiktok|shopee|lazada (mặc định all) |

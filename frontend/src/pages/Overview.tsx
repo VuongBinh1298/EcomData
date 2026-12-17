@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import { Area, AreaChart, Cell, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useApi } from "../api";
 import DateRange, { fmtD } from "../components/DateRange";
@@ -60,13 +61,17 @@ function Legend({ items }: { items: { name: string; color: string }[] }) {
   );
 }
 
+const TABS = ["all", ...PLATFORMS] as const;
+
 export default function Overview() {
-  const { range, setRange, q } = useRangeQuery<any>("/overview", "30");
-  const chart = useRangeQuery<any>("/overview", "30");
-  const ins = useApi<any[]>(`/insights?start=${range.start}&end=${range.end}`);
-  const health = useApi<any>("/health-check");
-  const cash = useApi<any>("/cashflow");
+  const [pf, setPf] = useState<string>("all");
   const st = useApi<any>("/status");
+  const { range, setRange, q } = useRangeQuery<any>("/overview", "30", `&platform=${pf}`);
+  const chart = useRangeQuery<any>("/overview", "30");
+  const ins = useApi<any[]>(`/insights?start=${range.start}&end=${range.end}&platform=${pf}`);
+  const health = useApi<any>("/health-check");
+  const cash = useApi<any>(`/cashflow?platform=${pf}`);
+  const sources: Record<string, string> = st.data?.sources ?? {};
   const th = st.data?.thresholds;
   const d = q.data;
   const cd = chart.q.data;
@@ -131,14 +136,29 @@ export default function Overview() {
   return (
     <div className="dash">
       <div className="toolbar"><h2 style={{ flex: 1 }}>Tổng quan bán hàng</h2><DateRange value={range} onChange={setRange} /></div>
+      <div className="chips" role="tablist" aria-label="Sàn" style={{ margin: "0 0 12px" }}>
+        {TABS.map((p) => {
+          const off = p !== "all" && sources[p] !== "live";
+          return (
+            <button key={p} type="button" role="tab" aria-selected={p === pf} disabled={off}
+              title={off ? "Sàn chưa kết nối API thật — chưa có số liệu" : undefined}
+              className={p === pf ? "chip on" : "chip"} onClick={() => setPf(p)}>
+              {p === "all" ? "Tổng" : PF_LABEL[p] ?? p}{off && " (chưa kết nối)"}
+            </button>
+          );
+        })}
+      </div>
       <Loading q={q} />
+      {pf !== "all" && d && d.platforms.length === 0 && (
+        <p className="muted">Sàn {PF_LABEL[pf] ?? pf} chưa có đơn hoặc chưa kết nối API trong kỳ này.</p>
+      )}
 
       {/* Trạng thái kế hoạch và dòng tiền */}
       <div className="dash-grid">
-        <Hero label={h ? `GMV tháng ${h.month.slice(5)} vs kế hoạch` : "GMV vs kế hoạch"} value={h ? pct(h.overall.pct_to_date) : "–"}
+        {pf === "all" && <Hero label={h ? `GMV tháng ${h.month.slice(5)} vs kế hoạch` : "GMV vs kế hoạch"} value={h ? pct(h.overall.pct_to_date) : "–"}
           status={h?.overall.status ?? "na"} statusText={h ? (h.overall.gap >= 0 ? "Vượt tiến độ" : "Chậm tiến độ") : undefined}
           sub={h ? <>Đạt {vndK(h.overall.actual)} / {vndK(h.overall.target_to_date)} luỹ kế · cần {vndK(h.overall.need_per_day)}/ngày · <Link to="/health">Chi tiết →</Link></>
-            : <span>Chưa có kế hoạch tháng này</span>} />
+            : <span>Chưa có kế hoạch tháng này</span>} />}
         <Hero label="Tiền chờ về ví" value={cs ? vndK(pending) : "–"} title={cs ? vnd(pending) : ""} status={cashSt}
           statusText={cs ? (cs.overdue.amount > 0 ? `Quá hạn ${vndK(cs.overdue.amount)}` : "Không quá hạn") : undefined}
           sub={cs && <>Chờ đối soát {vndK(cs.summary.pending_settlement.total)} · Đang giao {vndK(cs.summary.in_transit.total)} · <Link to="/cashflow">Dòng tiền →</Link></>} />
@@ -239,6 +259,18 @@ export default function Overview() {
         </>
       )}
 
+      {d && (
+        <div style={{ marginTop: 16 }}>
+          <Card title="Gợi ý & cảnh báo" sub="Chỉ cảnh báo về đơn hàng và tiền về (quá hạn, lệch so với dự kiến, hoàn tăng)">
+            <Loading q={ins} />
+            <div className="scroll" style={{ maxHeight: 360 }}>
+              {ins.data?.length === 0 && <p className="muted">Không có cảnh báo.</p>}
+              {ins.data?.map((i, n) => <Insight key={n} {...i} />)}
+            </div>
+          </Card>
+        </div>
+      )}
+
       {/* Charts over time */}
       <div className="dash-grid" style={{ marginTop: 16 }}>
         <Card title="GMV theo ngày, theo sàn" sub="Hôm nay chưa trọn ngày nên không vẽ" right={<DateRange compact value={chart.range} onChange={chart.setRange} />}>
@@ -274,7 +306,7 @@ export default function Overview() {
 
       {/* Summary tables */}
       {d && (d.ads_daily ?? []).length > 0 && (
-        <Card title="Summary: chi tiêu ads theo ngày" sub="Tổng và theo sàn, từ ad_spend">
+        <Card title="Summary: chi tiêu ads theo ngày" sub={d.ads_last_day ? `Tổng và theo sàn. Dữ liệu ads mới nhất: ${fmtD(d.ads_last_day)} (ads đang import từ file, ngày sau đó chưa có số)` : "Tổng và theo sàn"}>
           <Table rows={d.ads_daily} initialSort="day" cols={usable(d.ads_daily, dailyAdsCols)} />
         </Card>
       )}
@@ -293,7 +325,7 @@ export default function Overview() {
 
       {d && (
         <div className="dash-grid">
-          <Card title="Hiệu suất theo sàn" sub={`${fmtD(d.period.start)} → ${fmtD(d.period.end)}`}>
+          <Card title="Hiệu suất theo sàn" sub={`${fmtD(d.period.start)} → ${fmtD(d.period.end)} · chỉ hiện sàn đã kết nối API và có đơn trong kỳ`}>
             <Table rows={d.platforms} initialSort="gmv" cols={[
               { key: "platform", label: "Sàn", left: true, fmt: (v) => <><i style={{ display: "inline-block", width: 8, height: 8, borderRadius: 2, background: PF_COLOR[v], marginRight: 6 }} />{PF_LABEL[v]}</> },
               { key: "gmv", label: "GMV", fmt: vnd },
@@ -303,13 +335,6 @@ export default function Overview() {
               { key: "margin", label: "Biên", fmt: (v) => pct(v) },
               { key: "return_rate", label: "Hoàn", fmt: (v) => pct(v) },
             ]} />
-          </Card>
-          <Card title="Gợi ý & cảnh báo" sub="Tự động phân tích sau mỗi lần sync">
-            <Loading q={ins} />
-            <div className="scroll" style={{ maxHeight: 360 }}>
-              {ins.data?.length === 0 && <p className="muted">Không có cảnh báo.</p>}
-              {ins.data?.map((i, n) => <Insight key={n} {...i} />)}
-            </div>
           </Card>
         </div>
       )}

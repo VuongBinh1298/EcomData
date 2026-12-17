@@ -197,15 +197,21 @@ async def get_ads_monitor():
     return await cached(_k("ads_monitor", today(), min_roas), run)
 
 
-async def get_overview(start: date, end: date):
+def _only(df: pl.DataFrame, platform: str) -> pl.DataFrame:
+    return df if platform == "all" else df.filter(pl.col("platform") == platform)
+
+
+async def get_overview(start: date, end: date, platform: str = "all"):
+    """platform="all": mọi sàn đã kết nối; tên sàn: chỉ đơn/ads/traffic của sàn đó (cùng công thức core)."""
     async def run():
         f = await frames()
-        ov = await asyncio.to_thread(core.overview, f["facts"], start, end, f["ads"], f["traffic"])
+        facts, orders, ads, tr = (_only(f[k], platform) for k in ("facts", "orders", "ads", "traffic"))
+        ov = await asyncio.to_thread(core.overview, facts, start, end, ads, tr)
         pstart, pend = core.prev_period(start, end)
-        ex = await asyncio.to_thread(core.dashboard_extra, f["orders"], f["traffic"], f["ads"], start, end, pstart, pend, TZ,
+        ex = await asyncio.to_thread(core.dashboard_extra, orders, tr, ads, start, end, pstart, pend, TZ,
                                      ov["kpis"]["gmv"], ov["kpis"]["ads"])
         return {**ov, **ex}
-    return await cached(_k("overview_v3", start, end), run)
+    return await cached(_k("overview_v4", start, end, platform), run)
 
 
 async def get_products(start: date, end: date):
@@ -251,16 +257,13 @@ async def get_forecast(horizon: int = 30, display_start: date | None = None):
     return await cached(_k("forecast", horizon, display_start), run)
 
 
-async def get_insights(start: date, end: date):
-    lm, hr = settings.low_margin_pct / 100, settings.high_return_pct / 100
-
+async def get_insights(start: date, end: date, platform: str = "all"):
     async def run():
         f = await frames()
-        products = await get_products(start, end)
-        cash = await get_cashflow(*default_range(90))
-        fc = await get_forecast(30)
-        return await asyncio.to_thread(core.insights, f["facts"], products, cash, fc.get("summary"), today(), lm, hr)
-    return await cached(_k("insights", start, end, lm, hr), run)
+        cash = await get_cashflow(*default_range(90), platform)
+        facts = f["facts"] if platform == "all" else f["facts"].filter(pl.col("platform") == platform)
+        return await asyncio.to_thread(core.insights, facts, cash, today())
+    return await cached(_k("insights_v2", start, end, platform), run)
 
 
 def thresholds() -> dict:

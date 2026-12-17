@@ -734,6 +734,7 @@ def dashboard_extra(orders: pl.DataFrame, traffic: pl.DataFrame | None, ads: pl.
         out["funnel"], out["traffic_sources"] = None, []
 
     # ---- ads theo sàn (CTR/CPC/CPM chỉ khi có clicks/impressions)
+    out["ads_last_day"] = ads["day"].max() if ads is not None and not ads.is_empty() else None
     if ads is not None and not ads.is_empty():
         def by_plat(a: date, b: date) -> dict:
             x = ads.filter(pl.col("day").is_between(a, b)).group_by("platform").agg(
@@ -950,44 +951,26 @@ def rfm(orders: pl.DataFrame, now: datetime, tz: str, start: date, end: date) ->
 
 
 # ----------------------------------------------------------------------------- insights
+PF_NAME = {"tiktok": "TikTok Shop", "shopee": "Shopee", "lazada": "Lazada"}
+
+
 def fmt_vnd(x: float) -> str:
     return f"{x:,.0f}đ".replace(",", ".")
 
 
-def insights(f: pl.DataFrame, products: list[dict], cash: dict, forecast_summary: dict | None,
-             today: date, low_margin: float = 0.08, high_return: float = 0.06) -> list[dict]:
+def insights(f: pl.DataFrame, cash: dict, today: date) -> list[dict]:
+    """Cảnh báo về ĐƠN HÀNG và TIỀN VỀ (không có cảnh báo sản phẩm hay dự báo):
+    - đơn quá hạn chưa về ví; đơn tiền về lệch so với dự kiến;
+    - tỷ lệ hoàn của một sàn tăng mạnh (14 ngày gần nhất so với 14 ngày trước)."""
     out: list[dict] = []
     add = lambda level, title, detail: out.append({"level": level, "title": title, "detail": detail})
 
-    for p in products:
-        if p["margin"] is not None and p["margin"] < 0 and p["gmv_share"] > 0.01:
-            add("danger", f"{p['sku']} đang bán lỗ",
-                f"{p['name']}: biên lợi nhuận {p['margin']:.0%} sau phí sàn + giá vốn "
-                f"(lỗ {fmt_vnd(-p['profit'])}). Cân nhắc tăng giá, gộp combo hoặc giảm voucher.")
-        elif p["margin"] is not None and p["margin"] < low_margin and p["abc"] == "A":
-            add("warning", f"{p['sku']} doanh thu lớn nhưng biên mỏng",
-                f"Nhóm A nhưng biên chỉ {p['margin']:.0%}. Rà soát phí vận chuyển shop chịu và voucher.")
-        if p["growth"] is not None and p["growth"] > 0.3 and p["gmv_share"] > 0.03:
-            add("success", f"{p['sku']} tăng trưởng mạnh +{p['growth']:.0%}",
-                f"{p['name']} đang tăng tốc, đảm bảo tồn kho ~{p['units_per_day'] * 30:.0f} sp/30 ngày.")
-        if p["growth"] is not None and p["growth"] < -0.3 and p["abc"] in ("A", "B"):
-            add("warning", f"{p['sku']} giảm {p['growth']:.0%}",
-                f"{p['name']} sụt mạnh so với kỳ trước — kiểm tra giá đối thủ, đánh giá, quảng cáo.")
-        if p["return_rate"] > high_return:
-            add("warning", f"{p['sku']} tỷ lệ hoàn cao {p['return_rate']:.0%}",
-                "Kiểm tra mô tả sản phẩm, đóng gói và phản hồi khách hàng.")
-    missing = [p["sku"] for p in products if p.get("missing_cost")]
-    if missing:
-        add("info", f"{len(missing)} SKU chưa có giá vốn", "Nhập giá vốn ở trang Cài đặt để lời/lỗ chính xác: "
-            + ", ".join(missing[:10]))
-
-    # return rate by platform: last 14d vs previous 14d
     for pf in f["platform"].unique().to_list() if not f.is_empty() else []:
         g = f.filter(pl.col("platform") == pf)
         cur = _kpis(_window(g, today - timedelta(days=13), today))["return_rate"]
         prev = _kpis(_window(g, today - timedelta(days=27), today - timedelta(days=14)))["return_rate"]
         if prev and cur > prev * 1.5 and cur > 0.03:
-            add("warning", f"Tỷ lệ hoàn trên {pf} tăng {cur / prev:.1f}x",
+            add("warning", f"Tỷ lệ hoàn trên {PF_NAME.get(pf, pf)} tăng {cur / prev:.1f}x",
                 f"14 ngày gần nhất {cur:.1%} so với {prev:.1%} kỳ trước.")
 
     if cash["overdue"]["orders"]:
@@ -996,11 +979,5 @@ def insights(f: pl.DataFrame, products: list[dict], cash: dict, forecast_summary
     if cash["mismatches"]["orders"]:
         add("warning", f"{cash['mismatches']['orders']} đơn tiền về lệch so với dự kiến",
             f"Chênh lệch {fmt_vnd(cash['mismatches']['amount'])} — kiểm tra phí phát sinh/phạt.")
-    if forecast_summary:
-        ch = forecast_summary.get("change_next7")
-        if ch is not None:
-            lvl = "success" if ch > 0.05 else "warning" if ch < -0.05 else "info"
-            add(lvl, f"Dự báo 7 ngày tới {ch:+.0%} so với 7 ngày qua",
-                f"Doanh số dự kiến {fmt_vnd(forecast_summary['next7'])}.")
     order = {"danger": 0, "warning": 1, "success": 2, "info": 3}
     return sorted(out, key=lambda x: order[x["level"]])
