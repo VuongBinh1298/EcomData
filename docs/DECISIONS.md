@@ -64,3 +64,4 @@
 | 2026-12-17 | Tổng quan: thêm chip chuyển theo Tổng/TikTok/Shopee/Lazada (`platform` cho /overview, /insights, /cashflow); sàn chưa live bị khoá. Gợi ý & cảnh báo chỉ còn đơn hàng và tiền về (bỏ sản phẩm và dự báo). Cache `overview_v4`, `insights_v2` | User yêu cầu theo dõi riêng từng sàn; cảnh báo sản phẩm/dự báo không cần ở Tổng quan |
 | 2026-12-17 | Gỡ tab Phân tích Ads (`/ads`) khỏi menu và xoá `pages/Ads.tsx`; API `/ads/*` giữ nguyên (trang Giá vốn & Ads dùng để nhập chi phí) | User yêu cầu tạm gỡ tab |
 | 2026-12-17 | Gỡ tab Health vs kế hoạch (`/health`) và Dòng tiền tổng (`/money`) khỏi menu; xoá `pages/Health.tsx`, `pages/Money.tsx`. Hero kế hoạch trên Tổng quan và API giữ nguyên | User yêu cầu |
+| 2026-12-17 | Gỡ tab Giá vốn & Ads (`/inputs`) gồm bảng giá vốn và bảng chi phí quảng cáo; xoá `pages/Inputs.tsx`, bỏ link "Nhập chi phí ads" ở Tổng quan. API và dữ liệu giữ nguyên | User yêu cầu |

@@ -180,7 +180,6 @@ export default function Overview() {
             </Card>
             <Card title="ROI" sub="ROAS tổng = GMV / tất cả ads (theo ngày trong kỳ)">
               <div className="dbig">{k.roas ? `${k.roas.toLocaleString("vi-VN")}x` : "–"}</div>
-              {!k.roas && <p className="sub"><Link to="/inputs">Nhập chi phí ads →</Link></p>}
               {k.roas && th && <p className="sub">Mục tiêu ROAS ≥ {th.min_roas}x · {roasSt === "good" ? "đạt" : roasSt === "warn" ? "gần ngưỡng" : roasSt === "bad" ? "dưới ngưỡng" : "chưa đủ dữ liệu"}</p>}
               <Spark data={roasSpark} dataKey="roas" color="var(--s3)" />
               <div className="dfoot">

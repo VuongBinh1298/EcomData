@@ -8,14 +8,13 @@ import Cashflow from "./pages/Cashflow";
 import Wallet from "./pages/Wallet";
 import Pnl from "./pages/Pnl";
 import Customers from "./pages/Customers";
-import Inputs from "./pages/Inputs";
 import Account from "./pages/Account";
 import AdminSettings from "./pages/admin/Settings";
 import AdminUsers from "./pages/admin/Users";
 
 const MAIN = [
   ["/", "Tổng quan"],
-  ["/cashflow", "Dòng tiền"], ["/wallet", "Ví sàn"], ["/pnl", "Lời / Lỗ"], ["/customers", "Khách hàng (RFM)"], ["/inputs", "Giá vốn & Ads"],
+  ["/cashflow", "Dòng tiền"], ["/wallet", "Ví sàn"], ["/pnl", "Lời / Lỗ"], ["/customers", "Khách hàng (RFM)"],
 ];
 const ADMIN = [["/admin/settings", "Cấu hình & API key"], ["/admin/users", "Quản lý user"]];
 
@@ -64,7 +63,6 @@ export default function App() {
           <Route path="/wallet" element={<Wallet />} />
           <Route path="/pnl" element={<Pnl />} />
           <Route path="/customers" element={<Customers />} />
-          <Route path="/inputs" element={<Inputs />} />
           <Route path="/account" element={<Account />} />
           <Route path="/admin/settings" element={isAdmin ? <AdminSettings /> : <Navigate to="/" />} />
           <Route path="/admin/users" element={isAdmin ? <AdminUsers /> : <Navigate to="/" />} />

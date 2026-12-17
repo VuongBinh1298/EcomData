@@ -8,7 +8,6 @@
 | `/wallet` | Ví sàn (TikTok / Shopee / Lazada) | mọi user | `pages/Wallet.tsx` | `/api/wallet` | dashboards.md |
 | `/pnl` | Lời / Lỗ | mọi user | `pages/Pnl.tsx` | `/api/pnl` | dashboards.md |
 | `/customers` | Khách hàng (RFM) | mọi user | `pages/Customers.tsx` | `/api/customers/rfm` | dashboards.md |
-| `/inputs` | Giá vốn & Ads | mọi user | `pages/Inputs.tsx` | `/api/costs*`, `/api/ads*` | inputs.md |
 | `/account` | Tài khoản | mọi user | `pages/Account.tsx` | `/api/auth/change-password` | admin-and-auth.md |
 | `/admin/settings` | Cấu hình & API key | admin | `pages/admin/Settings.tsx` | `/api/admin/*` | admin-and-auth.md |
 | `/admin/users` | Quản lý user | admin | `pages/admin/Users.tsx` | `/api/admin/users` | admin-and-auth.md |
