@@ -13,7 +13,7 @@ const ACTION: Record<string, string> = {
 };
 
 export default function Customers() {
-  const { range, setRange, q } = useRangeQuery<any>("/customers/rfm", "year");
+  const { range, setRange, q } = useRangeQuery<any>("/customers/rfm", "90");
   const d = q.data;
   return (
     <>

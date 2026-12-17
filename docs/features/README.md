@@ -16,6 +16,6 @@
 | `/admin/settings` | Cấu hình & API key | admin | `pages/admin/Settings.tsx` | `/api/admin/*` | admin-and-auth.md |
 | `/admin/users` | Quản lý user | admin | `pages/admin/Users.tsx` | `/api/admin/users` | admin-and-auth.md |
 
-Nền chung: sync tự động mỗi `sync_interval_min` (mặc định 10'), frontend refetch 60s, mỗi card biểu đồ có bộ chọn khoảng ngày riêng (Hôm nay / Hôm qua / 7–180 ngày / tháng này / tháng trước / chọn tháng / từ đầu năm / tuỳ chọn).
+Nền chung: sync tự động mỗi `sync_interval_min` (mặc định 10'), frontend refetch 60s, mỗi card biểu đồ có bộ chọn khoảng ngày riêng (menu theo thứ tự: Hôm nay / Hôm qua / 7 ngày qua / 30 ngày qua / 3 tháng qua (90 ngày) / Tuỳ chọn tháng; ô từ–đến nhập tay hiện "Tuỳ chọn" khi không khớp preset).
 
 Thêm trang mới: tạo `pages/X.tsx` → route trong `App.tsx` + mục nav → endpoint trong `api/routes.py` (hoặc `admin.py`) → hàm `get_x` có cache trong `analytics/service.py` → logic thuần trong `analytics/*.py` + test → thêm dòng vào bảng này + file feature.

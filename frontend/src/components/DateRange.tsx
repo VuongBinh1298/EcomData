@@ -20,10 +20,12 @@ const PRESETS: Record<string, () => Rng> = {
   prevMonth: () => { const n = today(); return { start: iso(new Date(n.getFullYear(), n.getMonth() - 1, 1)), end: iso(new Date(n.getFullYear(), n.getMonth(), 0)) }; },
   year: () => { const n = today(); return { start: iso(new Date(n.getFullYear(), 0, 1)), end: iso(n) }; },
 };
+// Thứ tự menu chọn nhanh: Hôm nay, Hôm qua, 7 ngày qua, 30 ngày qua, 3 tháng qua (90 ngày), Tuỳ chọn tháng.
+const MENU = ["today", "yesterday", "7", "30", "90", "pick"];
 const LABEL: Record<string, string> = {
   today: "Hôm nay", yesterday: "Hôm qua",
-  "7": "7 ngày", "30": "30 ngày", "90": "90 ngày", "180": "180 ngày", month: "Tháng này", prevMonth: "Tháng trước",
-  year: "Từ đầu năm", pick: "Chọn tháng…", custom: "Tuỳ chọn",
+  "7": "7 ngày qua", "30": "30 ngày qua", "90": "3 tháng qua", "180": "180 ngày", month: "Tháng này", prevMonth: "Tháng trước",
+  year: "Từ đầu năm", pick: "Tuỳ chọn tháng", custom: "Tuỳ chọn",
 };
 
 /** Khoảng của cả một tháng (YYYY-MM). Tháng tương lai vẫn hợp lệ, chỉ không có dữ liệu. */
@@ -49,7 +51,8 @@ export default function DateRange({ value, onChange, compact = false, maxEnd }: 
         setPick(false);
         if (k !== "custom") onChange(PRESETS[k]());
       }} aria-label="Chọn nhanh">
-        {Object.keys(LABEL).map((k) => <option key={k} value={k} disabled={k === "custom"}>{LABEL[k]}</option>)}
+        {MENU.map((k) => <option key={k} value={k}>{LABEL[k]}</option>)}
+        {pickValue === "custom" && <option value="custom" disabled>{LABEL.custom}</option>}
       </select>
       {pick && <input type="month" value={value.start.slice(0, 7)} aria-label="Chọn tháng" onChange={(e) => e.target.value && onChange(monthRange(e.target.value))} />}
       <input type="date" value={value.start} max={value.end} aria-label="Từ ngày" onChange={(e) => set({ ...value, start: e.target.value })} />
