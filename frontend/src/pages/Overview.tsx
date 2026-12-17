@@ -79,6 +79,20 @@ export default function Overview() {
         </ResponsiveContainer>
       </Card>
       {d && (
+        <Card title="Chi tiêu ads và GMV theo ngày" sub="Nét liền: GMV · Nét đứt: tổng chi tiêu ads. Dữ liệu từ bảng ROAS theo ngày bên dưới (cùng khoảng ngày), hôm nay chưa trọn nên không vẽ">
+          <ResponsiveContainer width="100%" height={280}>
+            <LineChart data={d.roas_daily.filter((r: any) => !today || r.day < today)} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+              <CartesianGrid vertical={false} />
+              <XAxis dataKey="day" tickFormatter={ddmm} minTickGap={24} tickLine={false} />
+              <YAxis tickFormatter={short} width={56} axisLine={false} tickLine={false} />
+              <Tooltip content={<ChartTooltip fmt={vnd} labelFmt={ddmm} />} cursor={{ stroke: "var(--axis)" }} />
+              <Line isAnimationActive={false} name="GMV" dataKey="gmv" stroke="var(--ink)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)" }} />
+              <Line isAnimationActive={false} name="Chi tiêu ads" dataKey="ads" stroke="var(--ink-2)" strokeWidth={2} strokeDasharray="6 4" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--surface)" }} />
+            </LineChart>
+          </ResponsiveContainer>
+        </Card>
+      )}
+      {d && (
         <Card title="ROAS theo ngày" sub="ROAS tổng = GMV / tất cả ads · ROAS GMV Max = doanh thu GMV Max / chi phí GMV Max">
           <Table rows={d.roas_daily} initialSort="day" cols={[
             { key: "day", label: "Ngày", left: true, fmt: (v) => ddmm(v) },

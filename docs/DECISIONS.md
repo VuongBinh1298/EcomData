@@ -54,3 +54,4 @@
 | 2026-12-16 | Trang Dòng tiền, Ví sàn và Dòng tiền tổng có tab con Tổng + từng sàn (`PlatformTabs`); `/cashflow`, `/wallet`, `/money` nhận `platform=all|<sàn>`; tab Tổng của Ví sàn không cộng số dư | User muốn xem riêng từng sàn và tổng; số dư chỉ Shopee có nên cộng sẽ sai nghĩa |
 | 2026-12-17 | Gỡ trang Đề xuất chiến lược (`/strategy`): xoá `analytics/strategy.py`, endpoint `/api/strategy*`, `pages/Strategy.tsx`, test và docs strategy | User yêu cầu bỏ tính năng |
 | 2026-12-17 | Gỡ tab Hiệu suất sản phẩm (`/products`) khỏi sidebar, route và `pages/Products.tsx`; giữ `service.get_products` vì Tổng quan (insights) và cache warm vẫn dùng | User yêu cầu bỏ tab |
+| 2026-12-17 | Tổng quan (nhánh apply_template): thêm biểu đồ Chi tiêu ads và GMV theo ngày từ `roas_daily`; bỏ qua phễu, CTR/CPC/CPM và các sàn Ads khác vì API không có | Theo reference, chỉ dùng số liệu API thật có sẵn |

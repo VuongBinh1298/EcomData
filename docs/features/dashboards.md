@@ -3,6 +3,7 @@
 ## Tổng quan (`/`)
 - 4 thẻ **Hero** (KPI quan trọng nhất cho seller): GMV, Lợi nhuận ròng (sau ads), Biên ròng, ROAS — kèm % so kỳ trước và badge trạng thái theo ngưỡng.
 - KPI phụ: DT thuần, đơn, AOV, huỷ, hoàn, **ROAS GMV Max** (doanh thu GMV Max / chi phí GMV Max), chi phí ads.
+- Biểu đồ **Chi tiêu ads và GMV theo ngày** (GMV nét liền, chi tiêu ads nét đứt; cùng dữ liệu `roas_daily`, không tính lại công thức).
 - Bảng **ROAS theo ngày**: GMV, tổng ads, ROAS tổng, ads GMV Max, ROAS GMV Max từng ngày (`overview.roas_daily`).
 - Biểu đồ GMV theo ngày theo sàn (range riêng), bảng theo sàn, **gợi ý tự động** (`insights`: biên thấp, hoàn cao, tiền quá hạn, bất thường dự báo).
 - Thanh trạng thái: lần sync kế tiếp, nguồn dữ liệu từng sàn (mock/live).
